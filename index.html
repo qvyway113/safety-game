@@ -1047,8 +1047,13 @@
   <section id="mobile-sign-screen">
     <div class="mob-header">
       <div style="font-size:18px;font-weight:900;">📱 無線手寫簽名板</div>
-      <div id="mob-conn-status" style="font-size:12.5px;font-weight:700;opacity:0.95;margin-top:2px;">
-        ⏳ 正在建立雲端即時連線...
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:3px;">
+        <span id="mob-conn-status" style="font-size:12.5px;font-weight:700;opacity:0.95;">
+          ⏳ 正在建立雲端即時連線...
+        </span>
+        <button id="btn-mob-reconnect" type="button" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.6);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">
+          🔄 重連
+        </button>
       </div>
     </div>
     <div class="mob-card">
@@ -2129,20 +2134,44 @@
       } catch (e) {}
     }
 
-    function playCorrectSound() { playTone([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.07, 0.18); }
-    function playWrongSound() { playTone([330, 277.18], 'sine', 0.12, 0.14); }
-    function playPrizeWinSound() { playTone([587.33, 739.99, 880, 1174.66, 1479.98], 'triangle', 0.08, 0.2); }
-    function playCountdownBeep(urgent) { playTone([urgent ? 880 : 620], 'sine', 0.05, 0.1); }
-    function playTimeUpSound() { playTone([392, 349.23, 293.66], 'sawtooth', 0.13, 0.12); }
+    const playCorrectSound = () => playTone([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.08, 0.16);
+    const playWrongSound = () => playTone([349.23, 311.13], 'sine', 0.12, 0.14);
+    const playPrizeWinSound = () => playTone([523.25, 659.25, 783.99, 1046.5, 1318.5], 'triangle', 0.07, 0.18);
+    const playCountdownBeep = (urgent) => playTone([urgent ? 880 : 660], 'sine', 0.05, 0.1);
+    const playTimeUpSound = () => playTone([392, 349.23, 293.66], 'sawtooth', 0.14, 0.12);
+
+    let toastTimer = null;
+    function showToast(text, icon = '✨') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-text').textContent = text;
+      box.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 2800);
+    }
 
     function pickBestZhVoice() {
-      if (!('speechSynthesis' in window)) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
+      if (!('speechSynthesis' in window) || !window.speechSynthesis.getVoices) return null;
+      const voices = window.speechSynthesis.getVoices();
       return voices.find(v => /zh[-_]TW/i.test(v.lang)) || voices.find(v => /zh/i.test(v.lang)) || null;
     }
     if ('speechSynthesis' in window) {
       cachedZhVoice = pickBestZhVoice();
       window.speechSynthesis.onvoiceschanged = () => { cachedZhVoice = pickBestZhVoice(); };
+    }
+
+    function updateReadAloudUI() {
+      const btn = document.getElementById('btn-read-aloud');
+      const rateBtn = document.getElementById('btn-tts-rate');
+      if (btn) {
+        btn.classList.toggle('speaking', isSpeakingNow);
+        document.getElementById('read-aloud-icon').textContent = isSpeakingNow ? '⏹️' : '🗣️';
+        document.getElementById('read-aloud-text').textContent = isSpeakingNow ? '停止朗讀' : '朗讀題目';
+      }
+      if (rateBtn) {
+        rateBtn.textContent = ttsRate <= 0.9 ? '🐢 慢速 0.85x' : (ttsRate >= 1.1 ? '🐇 快速 1.15x' : '🎙️ 標準 1.0x');
+      }
     }
 
     function stopSpeech() {
@@ -2151,31 +2180,16 @@
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     }
 
-    function updateReadAloudUI() {
-      const btn = document.getElementById('btn-read-aloud');
-      const icon = document.getElementById('read-aloud-icon');
-      const txt = document.getElementById('read-aloud-text');
-      const rateBtn = document.getElementById('btn-tts-rate');
-      if (btn && icon && txt) {
-        btn.classList.toggle('speaking', isSpeakingNow);
-        icon.textContent = isSpeakingNow ? '⏹️' : '🗣️';
-        txt.textContent = isSpeakingNow ? '停止朗讀' : '朗讀題目';
-      }
-      if (rateBtn) {
-        rateBtn.textContent = ttsRate <= 0.9 ? '🐢 慢速 0.85x' : (ttsRate >= 1.1 ? '🐇 快速 1.15x' : '🎙️ 標準 1.0x');
-      }
-    }
-
     function speakCurrentQuestion(force = false) {
-      if (!force && !ttsEnabled) return;
-      if (currentIndex < 0 || !QUESTIONS[currentIndex] || !('speechSynthesis' in window)) return;
+      if ((!force && !ttsEnabled) || currentIndex < 0 || !QUESTIONS[currentIndex]) return;
+      if (!('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
         const q = QUESTIONS[currentIndex];
         const order = optionOrders[currentIndex] || [0, 1, 2];
         const labels = ['A', 'B', 'C'];
-        const optText = order.map((oIdx, i) => `選項 ${labels[i]}，${q.options[oIdx]}`).join('。');
-        const utter = new SpeechSynthesisUtterance(`${q.q}。${optText}`);
+        const speech = `${q.q}。` + order.map((oIdx, dIdx) => `選項${labels[dIdx]}：${q.options[oIdx]}`).join('。');
+        const utter = new SpeechSynthesisUtterance(speech);
         utter.lang = 'zh-TW';
         utter.rate = ttsRate;
         const v = cachedZhVoice || pickBestZhVoice();
@@ -2195,42 +2209,22 @@
       const canvas = document.getElementById('confetti-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const w = canvas.width = window.innerWidth;
-      const h = canvas.height = window.innerHeight;
-      const colors = ['#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ec4899', '#facc15'];
-      const count = intensity === 'grand' ? 140 : 75;
-
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#facc15'];
+      const count = intensity === 'grand' ? 120 : 65;
       for (let i = 0; i < count; i++) {
         confettiParticles.push({
-          x: Math.random() * w,
-          y: -15 - Math.random() * h * 0.3,
+          x: Math.random() * canvas.width,
+          y: -15 - Math.random() * 140,
           vx: (Math.random() - 0.5) * 5,
           vy: 2.5 + Math.random() * 4.5,
-          size: 6 + Math.random() * 7,
+          size: 6 + Math.random() * 6,
           color: colors[Math.floor(Math.random() * colors.length)],
           rot: Math.random() * Math.PI * 2,
           vrot: (Math.random() - 0.5) * 0.25,
           life: 1
         });
-      }
-      const bursts = intensity === 'grand' ? 5 : 2;
-      for (let b = 0; b < bursts; b++) {
-        const bx = w * (0.2 + Math.random() * 0.6);
-        const by = h * (0.18 + Math.random() * 0.32);
-        const bCol = colors[Math.floor(Math.random() * colors.length)];
-        for (let s = 0; s < 28; s++) {
-          const ang = (Math.PI * 2 * s) / 28;
-          const spd = 2.5 + Math.random() * 5;
-          confettiParticles.push({
-            x: bx, y: by,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd,
-            size: 5,
-            color: s % 3 === 0 ? '#fef08a' : bCol,
-            rot: 0, vrot: 0,
-            life: 1
-          });
-        }
       }
       if (confettiAnimId) return;
       function step() {
@@ -2239,17 +2233,16 @@
           const p = confettiParticles[i];
           p.x += p.vx;
           p.y += p.vy;
-          p.vy += 0.1;
           p.rot += p.vrot;
-          p.life -= 0.009;
+          p.life -= 0.006;
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.life);
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
           ctx.restore();
-          if (p.life <= 0 || p.y > canvas.height + 30) confettiParticles.splice(i, 1);
+          if (p.life <= 0 || p.y > canvas.height + 20) confettiParticles.splice(i, 1);
         }
         if (confettiParticles.length > 0) confettiAnimId = requestAnimationFrame(step);
         else { ctx.clearRect(0, 0, canvas.width, canvas.height); confettiAnimId = null; }
@@ -2257,17 +2250,7 @@
       confettiAnimId = requestAnimationFrame(step);
     }
 
-    // ==================== 5. Toast 與主持人密碼鎖 ====================
-    let toastTimer = null;
-    function showToast(msg, icon = '✨') {
-      const box = document.getElementById('toast-box');
-      document.getElementById('toast-icon').textContent = icon;
-      document.getElementById('toast-text').textContent = msg;
-      box.classList.add('show');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.remove('show'), 2800);
-    }
-
+    // ==================== 5. 🛡️ 主持人密碼鎖（1111） ====================
     let pinBuffer = '';
     let pinCallback = null;
 
@@ -2318,13 +2301,12 @@
       }
     }
 
-    // ==================== 6. 💻 筆電主機 ＋ 📱 手機無線手寫簽名板（優先走標準 HTTPS 443 埠穿透企業防火牆） ====================
+    // ==================== 6. 💻 筆電主機 ＋ 📱 手機無線手寫簽名板（多節點並聯競速＋自動心跳確認） ====================
     const MQTT_BROKERS = [
-      'wss://broker.hivemq.com:443/mqtt',
       'wss://broker.emqx.io:8084/mqtt',
       'wss://broker.hivemq.com:8884/mqtt'
     ];
-    let hostMqttClient = null;
+    let hostMqttClients = [];
     let hostBroadcastChannel = null;
     let hostPhoneConnected = false;
     let hostRoomId = '';
@@ -2385,21 +2367,23 @@
 
     function publishToPhone(payloadObj) {
       const room = getOrCreateHostRoomId();
+      const raw = JSON.stringify(payloadObj);
       try {
         if (hostBroadcastChannel) hostBroadcastChannel.postMessage(payloadObj);
       } catch (e) {}
-      try {
-        if (hostMqttClient && hostMqttClient.connected) {
-          hostMqttClient.publish(`cht_safety_game/${room}/to_phone`, JSON.stringify(payloadObj), { qos: 1 });
-        }
-      } catch (e) {}
+      hostMqttClients.forEach(c => {
+        try {
+          if (c && c.connected) c.publish(`cht_safety_game/${room}/to_phone`, raw, { qos: 1 });
+        } catch (e) {}
+      });
     }
 
     function handleIncomingPhoneMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'PHONE_HELLO') {
+        const wasConnected = hostPhoneConnected;
         updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
-        showToast('📱 手機手寫簽名板已連線成功！', '📱');
+        if (!wasConnected) showToast('📱 手機手寫簽名板已連線成功！', '📱');
         publishToPhone({
           type: 'HOST_ACK',
           pendingPrize: activePendingPrize
@@ -2435,8 +2419,9 @@
         } catch (e) {}
       }
 
-      if (hostMqttClient && hostMqttClient.connected) {
-        updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 通道已就緒！等待手機掃描 QR Code 連線...');
+      const anyConnected = hostMqttClients.some(c => c && c.connected);
+      if (anyConnected) {
+        updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 通道已就緒！請用手機掃描 QR Code');
         return;
       }
 
@@ -2445,53 +2430,32 @@
         return;
       }
 
-      let brokerIdx = 0;
-      let stopped = false;
+      hostMqttClients.forEach(c => { try { c.end(true); } catch (e) {} });
+      hostMqttClients = [];
 
-      function tryConnectNextBroker() {
-        if (stopped) return;
-        if (hostMqttClient) {
-          try { hostMqttClient.end(true); } catch (e) {}
-        }
-        const brokerUrl = MQTT_BROKERS[brokerIdx % MQTT_BROKERS.length];
+      MQTT_BROKERS.forEach((brokerUrl, idx) => {
         try {
-          hostMqttClient = mqtt.connect(brokerUrl, {
-            clientId: `host_${room}_${Math.random().toString(36).slice(2, 7)}`,
+          const client = mqtt.connect(brokerUrl, {
+            clientId: `host_${room}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
             clean: true,
-            connectTimeout: 5500,
-            reconnectPeriod: 4000
+            connectTimeout: 6000,
+            reconnectPeriod: 3500
           });
-
-          hostMqttClient.on('connect', () => {
+          client.on('connect', () => {
             try {
-              hostMqttClient.subscribe(`cht_safety_game/${room}/from_phone`, { qos: 1 });
+              client.subscribe(`cht_safety_game/${room}/from_phone`, { qos: 1 });
               updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 雲端通道已就緒！請用手機掃描 QR Code');
             } catch (e) {}
           });
-
-          hostMqttClient.on('message', (_topic, payload) => {
+          client.on('message', (_topic, payload) => {
             try {
               const msg = JSON.parse(payload.toString());
               handleIncomingPhoneMessage(msg);
             } catch (e) {}
           });
-
-          hostMqttClient.on('error', () => {
-            brokerIdx++;
-            if (brokerIdx < MQTT_BROKERS.length * 2) {
-              setTimeout(tryConnectNextBroker, 1200);
-            } else {
-              stopped = true;
-              updatePhonePadStatusUI(false, '⚠️ 網路防火牆限制，請使用本機手寫簽名板簽名');
-            }
-          });
-        } catch (err) {
-          brokerIdx++;
-          if (brokerIdx < MQTT_BROKERS.length) setTimeout(tryConnectNextBroker, 1000);
-        }
-      }
-
-      tryConnectNextBroker();
+          hostMqttClients.push(client);
+        } catch (err) {}
+      });
     }
 
     function initSignatureCanvas(canvasEl, onDrawStart) {
@@ -2588,8 +2552,10 @@
 
       const statusEl = document.getElementById('mob-conn-status');
       const prizeTitleEl = document.getElementById('mob-prize-title');
-      let mobClient = null;
+      let mobClients = [];
       let mobBroadcast = null;
+      let hostVerified = false;
+      let helloTimer = null;
       const toPhoneTopic = `cht_safety_game/${targetRoomId}/to_phone`;
       const fromPhoneTopic = `cht_safety_game/${targetRoomId}/from_phone`;
 
@@ -2602,83 +2568,96 @@
         try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
       }
 
+      function sendHelloToHost() {
+        const raw = JSON.stringify({ type: 'PHONE_HELLO' });
+        try { if (mobBroadcast) mobBroadcast.postMessage({ type: 'PHONE_HELLO' }); } catch (e) {}
+        mobClients.forEach(c => {
+          try { if (c && c.connected) c.publish(fromPhoneTopic, raw, { qos: 1 }); } catch (e) {}
+        });
+      }
+
       function handleHostMessage(msg) {
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'REQUEST_SIGN') {
+          hostVerified = true;
+          statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
           showPrizeOnMobile(msg.prizeName, msg.prizeIcon);
         } else if (msg.type === 'HOST_ACK') {
-          statusEl.textContent = '🟢 雙向驗證成功！隨時準備簽名';
+          hostVerified = true;
+          statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
           if (msg.pendingPrize && msg.pendingPrize.prizeName) {
             showPrizeOnMobile(msg.pendingPrize.prizeName, msg.pendingPrize.prizeIcon);
           }
         }
       }
 
-      if (typeof BroadcastChannel !== 'undefined') {
-        try {
-          mobBroadcast = new BroadcastChannel(`cht_local_${targetRoomId}`);
-          mobBroadcast.onmessage = (ev) => handleHostMessage(ev.data);
-          mobBroadcast.postMessage({ type: 'PHONE_HELLO' });
-        } catch (e) {}
-      }
+      function initMobileConnections() {
+        hostVerified = false;
+        statusEl.textContent = '⏳ 正在建立雲端即時連線...';
 
-      if (typeof mqtt !== 'undefined') {
-        let brokerIdx = 0;
-        let stopped = false;
-
-        function connectMobBroker() {
-          if (stopped) return;
-          if (mobClient) { try { mobClient.end(true); } catch (e) {} }
-          const brokerUrl = MQTT_BROKERS[brokerIdx % MQTT_BROKERS.length];
+        if (!mobBroadcast && typeof BroadcastChannel !== 'undefined') {
           try {
-            mobClient = mqtt.connect(brokerUrl, {
-              clientId: `phone_${targetRoomId}_${Math.random().toString(36).slice(2, 7)}`,
-              clean: true,
-              connectTimeout: 5500,
-              reconnectPeriod: 3000
-            });
-
-            mobClient.on('connect', () => {
-              statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
-              try {
-                mobClient.subscribe(toPhoneTopic, { qos: 1 });
-                mobClient.publish(fromPhoneTopic, JSON.stringify({ type: 'PHONE_HELLO' }), { qos: 1 });
-              } catch (e) {}
-            });
-
-            mobClient.on('message', (_topic, payload) => {
-              try {
-                const msg = JSON.parse(payload.toString());
-                handleHostMessage(msg);
-              } catch (e) {}
-            });
-
-            mobClient.on('reconnect', () => {
-              statusEl.textContent = '🔄 正在自動重新連線至筆電...';
-            });
-
-            mobClient.on('error', () => {
-              brokerIdx++;
-              if (brokerIdx < MQTT_BROKERS.length * 2) {
-                setTimeout(connectMobBroker, 1200);
-              } else {
-                stopped = true;
-                statusEl.textContent = '⚠️ 網路連線受限，請確認手機網路後重整頁面';
-              }
-            });
-          } catch (err) {
-            brokerIdx++;
-            if (brokerIdx < MQTT_BROKERS.length) setTimeout(connectMobBroker, 1000);
-          }
+            mobBroadcast = new BroadcastChannel(`cht_local_${targetRoomId}`);
+            mobBroadcast.onmessage = (ev) => handleHostMessage(ev.data);
+          } catch (e) {}
         }
-        connectMobBroker();
 
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden && mobClient && mobClient.connected) {
-            try { mobClient.publish(fromPhoneTopic, JSON.stringify({ type: 'PHONE_HELLO' }), { qos: 1 }); } catch (e) {}
-          }
-        });
+        mobClients.forEach(c => { try { c.end(true); } catch (e) {} });
+        mobClients = [];
+
+        if (typeof mqtt !== 'undefined') {
+          MQTT_BROKERS.forEach((brokerUrl, idx) => {
+            try {
+              const client = mqtt.connect(brokerUrl, {
+                clientId: `phone_${targetRoomId}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+                clean: true,
+                connectTimeout: 6000,
+                reconnectPeriod: 2500
+              });
+
+              client.on('connect', () => {
+                if (!hostVerified) {
+                  statusEl.textContent = '🟢 雲端通道已連通！正在確認筆電...';
+                }
+                try {
+                  client.subscribe(toPhoneTopic, { qos: 1 });
+                  sendHelloToHost();
+                } catch (e) {}
+              });
+
+              client.on('message', (_topic, payload) => {
+                try {
+                  const msg = JSON.parse(payload.toString());
+                  handleHostMessage(msg);
+                } catch (e) {}
+              });
+
+              mobClients.push(client);
+            } catch (err) {}
+          });
+        }
+
+        sendHelloToHost();
+        if (helloTimer) clearInterval(helloTimer);
+        helloTimer = setInterval(() => {
+          if (!hostVerified) sendHelloToHost();
+        }, 3000);
       }
+
+      initMobileConnections();
+
+      document.getElementById('btn-mob-reconnect').addEventListener('click', () => {
+        showToast('正在重新建立連線...', '🔄');
+        initMobileConnections();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          const anyAlive = mobClients.some(c => c && c.connected);
+          if (!anyAlive) initMobileConnections();
+          else sendHelloToHost();
+        }
+      });
 
       document.getElementById('btn-mob-clear').addEventListener('click', () => {
         const ctx = canvas.getContext('2d');
@@ -2693,6 +2672,7 @@
           return;
         }
         const dataUrl = exportNormalizedSignatureDataUrl(canvas);
+        const raw = JSON.stringify({ type: 'SUBMIT_SIGN', dataUrl });
         let sent = false;
         try {
           if (mobBroadcast) {
@@ -2700,15 +2680,18 @@
             sent = true;
           }
         } catch (e) {}
-        try {
-          if (mobClient && mobClient.connected) {
-            mobClient.publish(fromPhoneTopic, JSON.stringify({ type: 'SUBMIT_SIGN', dataUrl }), { qos: 1 });
-            sent = true;
-          }
-        } catch (e) {}
+        mobClients.forEach(c => {
+          try {
+            if (c && c.connected) {
+              c.publish(fromPhoneTopic, raw, { qos: 1 });
+              sent = true;
+            }
+          } catch (e) {}
+        });
 
         if (!sent) {
-          showToast('正在重新連線筆電，請稍候 2 秒再按送出！', '⏳');
+          initMobileConnections();
+          showToast('連線中斷，已自動為您重連，請再按一次送出！', '🔄');
           return;
         }
         showToast('✅ 簽名已成功傳送至筆電！', '🎉');
