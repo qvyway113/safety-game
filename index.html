@@ -3764,26 +3764,71 @@
       const colNames = ['A', 'B', 'C', 'D', 'E', 'F'];
       const sheetRowsXml = rows.map((r, rIdx) => {
         const rowNum = rIdx + 1;
+        const isHeader = rIdx === 0;
         const hasSig = rIdx >= 1 && chronologicalLogs[rIdx - 1] && chronologicalLogs[rIdx - 1].signature;
-        const heightAttr = hasSig ? ' ht="84" customHeight="1"' : ' ht="24" customHeight="1"';
-        const cells = r.map((val, cIdx) => `<c r="${colNames[cIdx]}${rowNum}" t="inlineStr"><is><t>${escapeXml(val)}</t></is></c>`).join('');
+        const heightAttr = isHeader ? ' ht="28" customHeight="1"' : (hasSig ? ' ht="72" customHeight="1"' : ' ht="26" customHeight="1"');
+        const styleIdx = isHeader ? '1' : '2';
+        const cells = r.map((val, cIdx) => `<c r="${colNames[cIdx]}${rowNum}" s="${styleIdx}" t="inlineStr"><is><t>${escapeXml(val)}</t></is></c>`).join('');
         return `<row r="${rowNum}"${heightAttr}>${cells}</row>`;
       }).join('');
 
-      const colsXml = '<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="34" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/></cols>';
+      // D 欄寬度設為 36（約 250px），列高設為 72pt（約 96px），讓圖片完全縮在格線內部不壓邊
+      const colsXml = '<cols><col min="1" max="1" width="9" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="36" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="15" customWidth="1"/></cols>';
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="11"/><name val="Microsoft JhengHei"/></font>
+    <font><b/><sz val="11"/><name val="Microsoft JhengHei"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF000000"/></left>
+      <right style="thin"><color rgb="FF000000"/></right>
+      <top style="thin"><color rgb="FF000000"/></top>
+      <bottom style="thin"><color rgb="FF000000"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="3">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center" wrapText="1"/>
+    </xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center" wrapText="1"/>
+    </xf>
+  </cellXfs>
+</styleSheet>`;
 
       const files = {
-        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
         '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
         'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="領獎與簽名明細" sheetId="1" r:id="rId1"/></sheets></workbook>',
-        'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
-        'xl/worksheets/sheet1.xml': `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${colsXml}<sheetData>${sheetRowsXml}</sheetData><drawing r:id="rId1"/></worksheet>`,
+        'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+        'xl/styles.xml': stylesXml,
+        'xl/worksheets/sheet1.xml': `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${colsXml}<sheetData>${sheetRowsXml}</sheetData><printOptions gridLines="1"/><pageSetup orientation="portrait" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/></worksheet>`,
         'xl/worksheets/_rels/sheet1.xml.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'
       };
 
       const drawingRels = [];
       const anchorsXml = [];
       let imgSeq = 0;
+
+      // D 欄內部可用區域約 235px (2,238,000 EMU) × 96px (914,400 EMU)，圖片縮至 720,000 EMU 高並四邊留白，絕對不會壓到上下左右格線
+      const maxCellInnerW = 1960000;
+      const maxCellInnerH = 720000;
+      const cellBoxW = 2238000;
+      const cellBoxH = 914400;
 
       chronologicalLogs.forEach((log, idx) => {
         if (!log.signature || !log.signature.startsWith('data:image/')) return;
@@ -3793,15 +3838,25 @@
         const imgFileName = `image${imgSeq}.${isJpeg ? 'jpg' : 'png'}`;
         const imgBytes = dataUrlToUint8Array(log.signature);
         const dim = getPngDimensions(imgBytes);
-        const targetHeightEmu = 920000;
-        const targetWidthEmu = Math.min(2050000, Math.round(targetHeightEmu * (dim.width / dim.height)));
+        const aspect = dim.width / dim.height;
+
+        let targetHeightEmu = maxCellInnerH;
+        let targetWidthEmu = Math.round(targetHeightEmu * aspect);
+        if (targetWidthEmu > maxCellInnerW) {
+          targetWidthEmu = maxCellInnerW;
+          targetHeightEmu = Math.round(targetWidthEmu / aspect);
+        }
+
+        const colOffEmu = Math.max(90000, Math.round((cellBoxW - targetWidthEmu) / 2));
+        const rowOffEmu = Math.max(85000, Math.round((cellBoxH - targetHeightEmu) / 2));
+
         files[`xl/media/${imgFileName}`] = imgBytes;
         drawingRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`);
 
         const row0 = idx + 1;
         anchorsXml.push(`
-          <xdr:oneCellAnchor>
-            <xdr:from><xdr:col>3</xdr:col><xdr:colOff>60000</xdr:colOff><xdr:row>${row0}</xdr:row><xdr:rowOff>65000</xdr:rowOff></xdr:from>
+          <xdr:oneCellAnchor editAs="oneCell">
+            <xdr:from><xdr:col>3</xdr:col><xdr:colOff>${colOffEmu}</xdr:colOff><xdr:row>${row0}</xdr:row><xdr:rowOff>${rowOffEmu}</xdr:rowOff></xdr:from>
             <xdr:ext cx="${targetWidthEmu}" cy="${targetHeightEmu}"/>
             <xdr:pic>
               <xdr:nvPicPr>
@@ -3834,7 +3889,7 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`已匯出 Excel（含 ${imgSeq} 張內嵌手寫簽名圖片）！`, '📥');
+      showToast(`已匯出含完整格線與手寫簽名 Excel（${imgSeq} 筆簽名）！`, '📥');
     }
 
     function downloadSampleXlsx() {
