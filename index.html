@@ -2397,11 +2397,13 @@
     function startHostHttpRelayListener(room) {
       if (hostNtfyController) return;
       hostNtfyController = new AbortController();
-      const topicUrl = `https://ntfy.sh/${encodeURIComponent(room + '_from_phone')}/json`;
+      const baseTopicUrl = `https://ntfy.sh/${encodeURIComponent(room + '_from_phone')}/json`;
+
+      // 1. 長連線即時串流監聽
       (async () => {
         while (!hostNtfyController.signal.aborted) {
           try {
-            const resp = await fetch(topicUrl, { signal: hostNtfyController.signal });
+            const resp = await fetch(baseTopicUrl, { signal: hostNtfyController.signal });
             if (!resp.ok || !resp.body) throw new Error('HTTP relay error');
             updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 雙通道已就緒！請用手機掃描 QR Code');
             const reader = resp.body.getReader();
@@ -2417,15 +2419,9 @@
                 if (!line.trim()) continue;
                 try {
                   const envelope = JSON.parse(line);
-                  if (envelope && envelope.event === 'message') {
-                    if (envelope.message) {
-                      const inner = JSON.parse(envelope.message);
-                      handleIncomingPhoneMessage(inner);
-                    } else if (envelope.attachment && envelope.attachment.url) {
-                      const attResp = await fetch(envelope.attachment.url);
-                      const inner = await attResp.json();
-                      handleIncomingPhoneMessage(inner);
-                    }
+                  if (envelope && envelope.event === 'message' && envelope.message) {
+                    const inner = JSON.parse(envelope.message);
+                    handleIncomingPhoneMessage(inner);
                   }
                 } catch (e) {}
               }
@@ -2435,6 +2431,26 @@
           }
         }
       })();
+
+      // 2. 高可靠短輪詢備援（防止部分 Wi-Fi 防火牆緩衝卡住長連線串流）
+      setInterval(async () => {
+        try {
+          const pollResp = await fetch(`${baseTopicUrl}?poll=1&since=10s`, { cache: 'no-store' });
+          if (!pollResp.ok) return;
+          const text = await pollResp.text();
+          if (!text) return;
+          text.split('\n').forEach(line => {
+            if (!line.trim()) return;
+            try {
+              const envelope = JSON.parse(line);
+              if (envelope && envelope.event === 'message' && envelope.message) {
+                const inner = JSON.parse(envelope.message);
+                handleIncomingPhoneMessage(inner);
+              }
+            } catch (e) {}
+          });
+        } catch (e) {}
+      }, 1500);
     }
 
     function initHostMqttServer() {
@@ -2555,8 +2571,8 @@
     }
 
     function exportNormalizedSignatureDataUrl(srcCanvas) {
-      const targetW = 360;
-      const targetH = 154;
+      const targetW = 320;
+      const targetH = 136;
       const out = document.createElement('canvas');
       out.width = targetW;
       out.height = targetH;
@@ -2566,13 +2582,13 @@
 
       const sw = srcCanvas.width || targetW;
       const sh = srcCanvas.height || targetH;
-      const scale = Math.min((targetW - 20) / sw, (targetH - 16) / sh);
+      const scale = Math.min((targetW - 18) / sw, (targetH - 14) / sh);
       const dw = sw * scale;
       const dh = sh * scale;
       const dx = (targetW - dw) / 2;
       const dy = (targetH - dh) / 2;
       octx.drawImage(srcCanvas, dx, dy, dw, dh);
-      return out.toDataURL('image/jpeg', 0.78);
+      return out.toDataURL('image/jpeg', 0.68);
     }
 
     let pinBuffer = '';
@@ -2873,22 +2889,31 @@
           showToast('請先在白色框內簽名再送出喔！', '✍️');
           return;
         }
-        const dataUrl = exportNormalizedSignatureDataUrl(canvas);
-        const { anySent, httpPromise } = publishToHostAllChannels({ type: 'SUBMIT_SIGN', dataUrl });
-        const httpOk = await httpPromise;
+        const submitBtn = document.getElementById('btn-mob-submit');
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ 正在傳送簽名...';
 
-        if (!anySent && !httpOk) {
-          initMobileConnections();
-          showToast('網路不穩，已自動為您重連，請再按一次送出！', '🔄');
-          return;
+        try {
+          const dataUrl = exportNormalizedSignatureDataUrl(canvas);
+          const { anySent, httpPromise } = publishToHostAllChannels({ type: 'SUBMIT_SIGN', dataUrl });
+          const httpOk = await httpPromise;
+
+          if (!anySent && !httpOk) {
+            initMobileConnections();
+            showToast('網路不穩，已自動重連，請再按一次送出！', '🔄');
+            return;
+          }
+          statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
+          showToast('✅ 簽名已成功傳送至筆電！', '🎉');
+          prizeTitleEl.textContent = '✅ 已送出簽名！等待下一位得獎者...';
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          hasDrawn = false;
+          placeholder.style.display = 'flex';
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '✅ 確認送出簽名至筆電';
         }
-        statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
-        showToast('✅ 簽名已成功傳送至筆電！', '🎉');
-        prizeTitleEl.textContent = '✅ 已送出簽名！等待下一位得獎者...';
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        hasDrawn = false;
-        placeholder.style.display = 'flex';
       });
     }
 
