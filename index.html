@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>小小安全守護神：300題生活大挑戰</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -75,7 +77,7 @@
       top: 14px;
       left: 50%;
       transform: translateX(-50%) translateY(-16px);
-      z-index: 80;
+      z-index: 90;
       opacity: 0;
       pointer-events: none;
       transition: all 0.28s ease;
@@ -187,17 +189,17 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 5px;
+      gap: 4.5px;
     }
     .btn-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      min-height: 29px;
-      padding: 4px 8.5px;
+      gap: 3.5px;
+      min-height: 28px;
+      padding: 3.5px 8px;
       border-radius: 10px;
-      font-size: 11.5px;
+      font-size: 11.2px;
       font-weight: 800;
       white-space: nowrap;
       transition: transform 0.12s ease, filter 0.15s ease;
@@ -207,10 +209,13 @@
     .btn-mode-locked { background: #fef3c7; color: #b45309; border: 1.5px solid #f59e0b; }
     .btn-edit { background: #f3e8ff; color: #6b21a8; border: 1.5px solid #d8b4fe; }
     .btn-prize { background: #fce7f3; color: #be185d; border: 1.5px solid #f9a8d4; }
+    .btn-phone-pad { background: #ecfeff; color: #0e7490; border: 1.5px solid #67e8f9; }
+    .btn-phone-pad.connected { background: #d1fae5; color: #065f46; border-color: #34d399; }
     .btn-ai { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
     .btn-import { background: #dcfce7; color: #15803d; border: 1.5px solid #86efac; }
     .btn-sample { background: #f1f5f9; color: #334155; border: 1.5px solid #cbd5e1; }
     .btn-report { background: #fef3c7; color: #92400e; border: 1.5px solid #fcd34d; }
+    .btn-official-start { background: linear-gradient(135deg, #059669, #10b981); color: #fff; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.28); }
     .btn-reset { background: #f43f5e; color: #fff; }
     .btn-map { background: #e0f2fe; color: #075985; border: 1.5px solid #bae6fd; }
     .btn-tts { background: #ecfdf5; color: #047857; border: 1.5px solid #6ee7b7; }
@@ -234,14 +239,14 @@
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     #header-organizer-text {
-      margin-top: 2px;
+      margin-top: 3px;
       font-size: 11px;
       font-weight: 900;
       color: #0f172a;
       text-align: center;
       white-space: nowrap;
       border-top: 1px dashed #e2e8f0;
-      padding-top: 2px;
+      padding-top: 2.5px;
       width: 100%;
     }
 
@@ -704,17 +709,17 @@
       background: #fff;
       width: 100%;
       max-width: 520px;
-      max-height: 92vh;
+      max-height: 94vh;
       overflow-y: auto;
       border-radius: 24px;
       border: 3px solid #7dd3fc;
-      padding: 20px;
+      padding: 18px 20px;
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
     }
 
-    /* Bonus Interactive Stage (50 Modes: 30 CHT + 20 General) */
+    /* Bonus Interactive Stage (50 Modes) */
     .bonus-modal-box {
-      max-width: 760px;
+      max-width: 780px;
       border-color: #fbbf24;
       background: linear-gradient(180deg, #fffbeb 0%, #ffffff 45%, #f0f9ff 100%);
       text-align: center;
@@ -722,8 +727,8 @@
     .bonus-stage-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin: 14px 0;
+      gap: 12px;
+      margin: 10px 0;
     }
     @media (max-width: 600px) {
       .bonus-stage-grid { grid-template-columns: 1fr; }
@@ -731,17 +736,17 @@
     .bonus-slot-card {
       background: #fff;
       border: 3px solid #fde68a;
-      border-radius: 20px;
-      padding: 14px 10px;
+      border-radius: 18px;
+      padding: 10px 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       cursor: pointer;
       transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
       position: relative;
-      min-height: 178px;
+      min-height: 150px;
       box-shadow: 0 6px 16px rgba(245, 158, 11, 0.14);
     }
     .bonus-slot-card.cht-themed {
@@ -749,13 +754,11 @@
       box-shadow: 0 6px 16px rgba(0, 104, 183, 0.12);
     }
     .bonus-slot-card:hover:not(.locked) {
-      transform: translateY(-5px) scale(1.02);
+      transform: translateY(-4px) scale(1.02);
       border-color: #f59e0b;
-      box-shadow: 0 12px 24px rgba(245, 158, 11, 0.25);
     }
     .bonus-slot-card.cht-themed:hover:not(.locked) {
       border-color: #0068B7;
-      box-shadow: 0 12px 24px rgba(0, 104, 183, 0.24);
     }
     .bonus-slot-card.chosen {
       border-color: #10b981;
@@ -768,8 +771,8 @@
       background: #f8fafc;
     }
     .bonus-slot-svg {
-      width: 98px;
-      height: 86px;
+      width: 90px;
+      height: 76px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -777,7 +780,7 @@
     }
     .bonus-slot-card.opened .bonus-slot-svg { animation: none; }
     .bonus-slot-label {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 900;
       color: #1e293b;
     }
@@ -785,19 +788,100 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
-    .bonus-prize-icon { font-size: 44px; line-height: 1; }
-    .bonus-prize-name { font-size: 16px; font-weight: 900; color: #0f172a; }
+    .bonus-prize-icon { font-size: 38px; line-height: 1; }
+    .bonus-prize-name { font-size: 15px; font-weight: 900; color: #0f172a; }
     .bonus-prize-tag {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 900;
-      padding: 2px 10px;
+      padding: 2px 9px;
       border-radius: 999px;
       background: #10b981;
       color: #fff;
     }
     .bonus-prize-tag.missed { background: #94a3b8; }
+
+    /* Signature Pad inside Bonus Modal */
+    .sign-box-panel {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 2px dashed #38bdf8;
+      text-align: center;
+    }
+    .sign-canvas-wrap {
+      position: relative;
+      display: inline-block;
+      background: #ffffff;
+      border: 2px solid #94a3b8;
+      border-radius: 14px;
+      overflow: hidden;
+      touch-action: none;
+      margin-top: 6px;
+    }
+    #host-sign-canvas {
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Dedicated Full-Screen Mobile Signature Mode (?sign=ROOM_ID) */
+    #mobile-sign-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: linear-gradient(180deg, #0068B7 0%, #0284c7 22%, #f0f9ff 22%, #f8fafc 100%);
+      flex-direction: column;
+      padding: 14px;
+    }
+    #mobile-sign-screen.active { display: flex; }
+    .mob-header {
+      color: #fff;
+      text-align: center;
+      padding-bottom: 10px;
+    }
+    .mob-card {
+      flex: 1;
+      background: #fff;
+      border-radius: 22px;
+      border: 3px solid #bae6fd;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mob-canvas-box {
+      flex: 1;
+      position: relative;
+      border: 2.5px dashed #38bdf8;
+      border-radius: 16px;
+      background: #ffffff;
+      overflow: hidden;
+      touch-action: none;
+      min-height: 240px;
+    }
+    #mobile-sign-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    .mob-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      color: #cbd5e1;
+      pointer-events: none;
+    }
 
     /* Setup Form Styles */
     .setup-field { margin-bottom: 12px; text-align: left; }
@@ -912,10 +996,19 @@
     .report-stat-card { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px; text-align: center; }
     .report-stat-val { font-size: 19px; font-weight: 900; color: #0f172a; }
     .report-stat-lbl { font-size: 11px; font-weight: 800; color: #64748b; }
-    .report-log-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .report-log-list { max-height: 185px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
     .report-log-row {
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 10px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: 12px; font-weight: 800;
+    }
+    .sig-thumb {
+      height: 34px;
+      max-width: 110px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px;
+      object-fit: contain;
     }
     .custom-theme-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 130px; overflow-y: auto; }
     .custom-theme-row {
@@ -946,8 +1039,40 @@
     </div>
   </div>
 
-  <main class="app-shell">
-    <!-- 頂部標頭與功能列 -->
+  <!-- ================= 📱 手機專屬無線手寫簽名板畫面（當網址帶 ?sign=房間代碼 時啟動） ================= -->
+  <section id="mobile-sign-screen">
+    <div class="mob-header">
+      <div style="font-size:18px;font-weight:900;">📱 無線手寫簽名板（已連線主控台）</div>
+      <div id="mob-conn-status" style="font-size:12.5px;font-weight:700;opacity:0.92;margin-top:2px;">
+        ⏳ 正在連線至筆電主畫面...
+      </div>
+    </div>
+    <div class="mob-card">
+      <div style="text-align:center;background:#fef3c7;border:2px solid #fbbf24;border-radius:14px;padding:8px 12px;">
+        <div style="font-size:12px;font-weight:800;color:#92400e;">目前領獎項目</div>
+        <div id="mob-prize-title" style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px;">
+          🎁 等待主畫面開獎（或可直接簽名）
+        </div>
+      </div>
+
+      <div class="mob-canvas-box" id="mob-canvas-box">
+        <div class="mob-placeholder" id="mob-placeholder">✍️ 請用手指在此處簽名</div>
+        <canvas id="mobile-sign-canvas"></canvas>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;">
+        <button id="btn-mob-clear" type="button" style="background:#f1f5f9;color:#334155;border:2px solid #cbd5e1;border-radius:14px;padding:13px;font-size:16px;font-weight:900;">
+          🧹 清除重寫
+        </button>
+        <button id="btn-mob-submit" type="button" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-radius:14px;padding:13px;font-size:17px;font-weight:900;box-shadow:0 6px 16px rgba(16,185,129,0.3);">
+          ✅ 確認送出簽名至筆電
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 💻 筆電主畫面 ================= -->
+  <main id="desktop-app-shell" class="app-shell">
     <header class="card top-header">
       <div class="header-top-grid">
         <div class="brand-row">
@@ -968,6 +1093,9 @@
           <button id="btn-prize-settings" type="button" class="btn-pill btn-prize">
             <span>🎁</span><span>抽獎品</span>
           </button>
+          <button id="btn-phone-pad" type="button" class="btn-pill btn-phone-pad" title="用手機掃描 QR Code 變身無線手寫簽名板">
+            <span id="phone-pad-icon">📱</span><span id="phone-pad-label">手機簽名板</span>
+          </button>
           <button id="btn-ai-quiz" type="button" class="btn-pill btn-ai">
             <span>🤖</span><span>AI 出題</span>
           </button>
@@ -978,7 +1106,10 @@
             <span>📄</span><span>範例檔</span>
           </button>
           <button id="btn-report-backup" type="button" class="btn-pill btn-report">
-            <span>📊</span><span>戰報／備份</span>
+            <span>📊</span><span>戰報／簽名匯出</span>
+          </button>
+          <button id="btn-official-start" type="button" class="btn-pill btn-official-start" title="一鍵清除測試作答、清空測試簽名明細，並將獎品庫存恢復為初始設定數量（需主持人密碼）">
+            <span>🎬</span><span>活動正式開始</span>
           </button>
           <button id="btn-reset-all" type="button" class="btn-pill btn-reset">
             <span>🔄</span><span>取消全部答案</span>
@@ -999,29 +1130,24 @@
 
         <!-- 右上角中華電信 ESG Logo ＋ 主辦單位 -->
         <div class="logo-box">
-          <svg width="172" height="50" viewBox="0 0 260 76" fill="none" aria-label="ESG 中華電信 Chunghwa Telecom">
-            <!-- 藍色 E 主體 -->
-            <path d="M52 10 H80 C83 10 85 12 85 15 C85 18 83 20 80 20 H57 C55.5 20 54.5 21 54.5 22.5 V35.5 C54.5 37 55.5 38 57 38 H82 C85 38 87 40 87 43 C87 46 85 48 82 48 H52 C46.5 48 42 43.5 42 38 V20 C42 14.5 46.5 10 52 10 Z" fill="#0068B7"/>
-            <!-- E 中間綠色葉片橫槓 -->
-            <path d="M62 29 C67 23 76 23 82 26 C77 32 69 33 62 29 Z" fill="#6BA539"/>
-            <path d="M62 29 L75 26.5" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
-
-            <!-- 綠色流線 S -->
-            <path d="M132 10 H112 C102 10 95 16 95 23.5 C95 30 101 34 111 35 L121 36 C125 36.5 127 38 127 40.5 C127 43 124 44.5 119 44.5 H96 C93 44.5 91 46.5 91 49 C91 51.5 93 53.5 96 53.5 H120 C131 53.5 138 47.5 138 39.5 C138 32.5 132 28.5 121 27.5 L111 26.5 C107 26 105 24.5 105 22.5 C105 20 108 18.5 113 18.5 H131 C134.5 18.5 138 15 139 10 C136.5 10 134 10 132 10 Z" fill="#6BA539"/>
-
-            <!-- 橘色 G -->
-            <path d="M188 10 H168 C155 10 146 19 146 31.5 C146 44 155 53 168 53 H177 C189 53 197 45 197 33.5 V29 C197 26.5 195 24.5 192.5 24.5 H174 C171.5 24.5 169.5 26.5 169.5 29 C169.5 31.5 171.5 33.5 174 33.5 H186.5 V35 C186.5 40.5 182.5 44 176.5 44 H168.5 C160.5 44 156 38.8 156 31.5 C156 24.2 160.5 19 168.5 19 H187 C191 19 194.5 15.5 195.5 10 C193 10 190.5 10 188 10 Z" fill="#E88B1A"/>
-
-            <!-- 中華電信 黑色標準字 -->
-            <text x="130" y="65" text-anchor="middle" font-size="14.5" font-weight="900" letter-spacing="3" fill="#111827">中華電信</text>
+          <svg width="164" height="54" viewBox="0 0 240 82" fill="none" aria-label="ESG 中華電信 Chunghwa Telecom">
+            <!-- E（中華藍 + 向右綠葉） -->
+            <path d="M52 6 H80 C83 6 85 8 85 11 C85 14 83 16 80 16 H57 C55.5 16 54.5 17 54.5 18.5 V35.5 C54.5 37 55.5 38 57 38 H82 C85 38 87 40 87 43 C87 46 85 48 82 48 H52 C46.5 48 42 43.5 42 38 V16 C42 10.5 46.5 6 52 6 Z" fill="#0068B7"/>
+            <path d="M62 27 C67 21 76 21 82 24 C77 30 69 31 62 27 Z" fill="#6BA539"/>
+            <path d="M62 27 L75 24.5" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
+            <!-- S（草綠流線） -->
+            <path d="M132 6 H112 C102 6 95 12 95 19.5 C95 26 101 30 111 31 L121 32 C125 32.5 127 34 127 36.5 C127 39 124 40.5 119 40.5 H96 C93 40.5 91 42.5 91 45 C91 47.5 93 49.5 96 49.5 H120 C131 49.5 138 43.5 138 35.5 C138 28.5 132 24.5 121 23.5 L111 22.5 C107 22 105 20.5 105 18.5 C105 16 108 14.5 113 14.5 H131 C134.5 14.5 138 11 139 6 C136.5 6 134 6 132 6 Z" fill="#6BA539"/>
+            <!-- G（活力橘） -->
+            <path d="M188 6 H168 C155 6 146 15 146 27.5 C146 40 155 49 168 49 H177 C189 49 197 41 197 29.5 V25 C197 22.5 195 20.5 192.5 20.5 H174 C171.5 20.5 169.5 22.5 169.5 25 C169.5 27.5 171.5 29.5 174 29.5 H186.5 V31 C186.5 36.5 182.5 40 176.5 40 H168.5 C160.5 40 156 34.8 156 27.5 C156 20.2 160.5 15 168.5 15 H187 C191 15 194.5 11.5 195.5 6 C193 6 190.5 6 188 6 Z" fill="#E88B1A"/>
+            <!-- 中華電信 標準字（留出清晰間距） -->
+            <text x="120" y="67.5" text-anchor="middle" font-size="16" font-weight="900" letter-spacing="3.5" fill="#111827">中華電信</text>
             <!-- Chunghwa Telecom 英文標準字 -->
-            <text x="130" y="74.5" text-anchor="middle" font-size="8.2" font-weight="700" letter-spacing="0.4" fill="#1F2937">Chunghwa Telecom</text>
+            <text x="120" y="79" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="0.5" fill="#1F2937">Chunghwa Telecom</text>
           </svg>
           <div id="header-organizer-text">高雄營運處第一企業客戶科 v.s 第二企業客戶科</div>
         </div>
       </div>
 
-      <!-- 主題切換列與進度條 -->
       <div class="sub-header-bar">
         <div id="theme-tabs-bar" class="theme-tabs"></div>
         <div class="progress-compact">
@@ -1055,13 +1181,11 @@
       </div>
 
       <div class="quiz-body-wrap">
-        <!-- 開始挑戰遮罩（僅顯示「準備好接受挑戰嗎?」） -->
         <div id="challenge-gate-overlay" class="challenge-gate animate-pop-in">
           <div style="font-size:44px;line-height:1;">⏱️</div>
           <h3 style="margin:0;font-size:22px;font-weight:900;color:#0f172a;">準備好接受挑戰嗎?</h3>
           <p id="gate-desc" style="margin:0;font-size:14.5px;font-weight:700;color:#475569;max-width:380px;">
-            按下按鈕後會立刻揭曉題目並開始 <strong>30 秒倒數計時</strong>，
-            看看你能不能在時間內答對！
+            按下按鈕後會立刻揭曉題目並開始 <strong>30 秒倒數計時</strong>，看看你能不能在時間內答對！
           </p>
           <button id="btn-start-challenge" type="button" class="btn-start-challenge">
             <span>🚀</span><span id="gate-btn-label">開始挑戰（倒數 30 秒）</span>
@@ -1080,7 +1204,7 @@
           <span>⬅️</span><span>上一題</span>
         </button>
         <div id="center-hint-text" style="font-size:13px;font-weight:800;color:#64748b;">
-          答對題目即可啟動趣味驚喜開獎！
+          答對即啟動中華電信 × 趣味驚喜開獎（50 種輪替），並可透過手機無線手寫簽名領獎！
         </div>
         <button id="btn-next" type="button" class="nav-btn primary">
           <span>下一題</span><span>➡️</span>
@@ -1104,10 +1228,10 @@
     </footer>
   </main>
 
-  <!-- ================= 彈窗 1：🎁 50 種趣味開獎互動舞台（含 30 種中華電信專屬玩法） ================= -->
+  <!-- ================= 彈窗 1：🎁 50 種趣味開獎互動舞台 ＋ 領獎手寫簽名區 ================= -->
   <div id="bonus-stage-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box bonus-modal-box animate-pop-in">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span id="bonus-mode-badge" style="background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;font-size:13px;font-weight:900;padding:4px 12px;border-radius:999px;">
             📡 5G 超高速訊號基地台
@@ -1123,29 +1247,78 @@
         <button id="btn-close-bonus-stage" type="button" style="font-size:20px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
       </div>
 
-      <h2 id="bonus-stage-title" style="margin:4px 0;font-size:22px;font-weight:900;color:#0f172a;">
+      <h2 id="bonus-stage-title" style="margin:2px 0;font-size:21px;font-weight:900;color:#0f172a;">
         🎉 答對了！請從 3 個選項中選 1 個開啟！
       </h2>
-      <p id="bonus-stage-sub" style="margin:0;font-size:13.5px;font-weight:700;color:#64748b;">
+      <p id="bonus-stage-sub" style="margin:0;font-size:13px;font-weight:700;color:#64748b;">
         裡面藏著我們準備的驚喜好禮，快點擊你最有直覺的那一個！
       </p>
 
       <div id="chests-stage" class="bonus-stage-grid"></div>
 
-      <div id="bonus-result-banner" style="display:none;margin-top:8px;padding:10px 14px;border-radius:16px;background:#ecfdf5;border:2px solid #10b981;">
-        <div id="bonus-win-headline" style="font-size:18px;font-weight:900;color:#065f46;"></div>
-        <div id="bonus-win-subline" style="font-size:13px;font-weight:700;color:#047857;margin-top:2px;"></div>
+      <div id="bonus-result-banner" style="display:none;margin-top:6px;padding:8px 14px;border-radius:14px;background:#ecfdf5;border:2px solid #10b981;">
+        <div id="bonus-win-headline" style="font-size:17px;font-weight:900;color:#065f46;"></div>
+        <div id="bonus-win-subline" style="font-size:12.5px;font-weight:700;color:#047857;margin-top:2px;"></div>
       </div>
 
-      <div style="margin-top:12px;display:flex;justify-content:center;gap:10px;">
-        <button id="btn-chest-next-q" type="button" class="btn-start-challenge" style="font-size:15px;padding:10px 24px;">
+      <!-- ✍️ 領獎手寫簽名板（支援手機無線同步簽名 ＋ 本機直接簽名） -->
+      <div id="bonus-sign-section" class="sign-box-panel" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:13.5px;font-weight:900;color:#0369a1;">✍️ 領獎人手寫簽名（匯出 Excel 時將自動嵌入獎品旁）</span>
+          <span id="bonus-phone-sync-badge" style="font-size:12px;font-weight:800;color:#0e7490;background:#ecfeff;padding:2px 9px;border-radius:999px;border:1px solid #67e8f9;">
+            📱 可用已連線手機簽名，或直接於下方簽名
+          </span>
+        </div>
+        <div id="host-sign-received-preview" style="display:none;margin-top:6px;padding:6px;background:#fff;border:2px solid #10b981;border-radius:12px;">
+          <div style="font-size:13px;font-weight:900;color:#059669;margin-bottom:4px;">✅ 已成功收到領獎人簽名！</div>
+          <img id="host-sign-preview-img" alt="領獎人簽名" style="max-height:74px;max-width:260px;object-fit:contain;" />
+        </div>
+        <div id="host-local-sign-area">
+          <div class="sign-canvas-wrap">
+            <canvas id="host-sign-canvas" width="380" height="96"></canvas>
+          </div>
+          <div style="margin-top:6px;display:flex;justify-content:center;gap:8px;">
+            <button id="btn-host-sign-clear" type="button" class="btn-pill btn-sample">🧹 清除重簽</button>
+            <button id="btn-host-sign-save" type="button" class="btn-pill btn-import" style="background:#10b981;color:#fff;border-color:#059669;">✅ 確認儲存本機簽名</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;display:flex;justify-content:center;gap:10px;">
+        <button id="btn-chest-next-q" type="button" class="btn-start-challenge" style="font-size:15px;padding:9px 24px;">
           <span>挑戰下一題</span><span>➡️</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ================= 彈窗 2：✏️ 設定活動標頭、主辦單位與倒數秒數 ================= -->
+  <!-- ================= 彈窗 2：📱 手機無線手寫簽名板 QR Code 連線視窗 ================= -->
+  <div id="phone-link-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box animate-pop-in" style="max-width:440px;text-align:center;border-color:#06b6d4;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h2 style="margin:0;font-size:19px;font-weight:900;color:#0e7490;">📱 手機掃碼變身無線手寫簽名板</h2>
+        <button id="btn-close-phone-link" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;font-weight:700;color:#475569;line-height:1.5;">
+        請用<strong>您的手機相機</strong>掃描下方 QR Code，手機將立刻變成專屬手寫簽名板！參加者抽完獎後可直接在您手機上簽名並即時回傳至筆電。
+      </p>
+
+      <div id="qr-code-container" style="display:inline-flex;align-items:center;justify-content:center;padding:12px;background:#fff;border:3px solid #bae6fd;border-radius:18px;min-width:196px;min-height:196px;margin:4px auto;"></div>
+
+      <div id="host-peer-status" style="margin-top:8px;font-size:13.5px;font-weight:900;color:#0369a1;">
+        ⏳ 正在建立無線連線通道...
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px;">
+        <input id="input-phone-sign-url" type="text" readonly class="setup-input" style="font-size:12px;background:#f8fafc;" />
+        <button id="btn-copy-sign-url" type="button" class="btn-pill btn-mode-random" style="min-height:38px;">📋 複製網址</button>
+      </div>
+      <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#64748b;">
+        💡 提醒：將此網頁上傳至 GitHub Pages 後，手機與筆電連上網路即可跨裝置即時掃碼連線！
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 彈窗 3：✏️ 設定活動標頭、主辦單位與倒數秒數 ================= -->
   <div id="event-setup-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box animate-pop-in" style="max-width:460px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -1154,7 +1327,7 @@
       </div>
       <div class="setup-field">
         <label class="setup-label" for="input-event-title">🏷️ 活動名稱（維持同一列顯示）</label>
-        <input id="input-event-title" type="text" maxlength="28" class="setup-input" placeholder="例如：小小安全守護神" />
+        <input id="input-event-title" type="text" maxlength="28" class="setup-input" />
       </div>
       <div class="setup-field">
         <label class="setup-label" for="input-event-date">📅 活動日期</label>
@@ -1162,7 +1335,7 @@
       </div>
       <div class="setup-field">
         <label class="setup-label" for="input-event-organizer">🏢 主辦單位（顯示於右上角 Logo 下方）</label>
-        <input id="input-event-organizer" type="text" maxlength="50" class="setup-input" placeholder="例如：高雄營運處第一企業客戶科 v.s 第二企業客戶科" />
+        <input id="input-event-organizer" type="text" maxlength="50" class="setup-input" />
       </div>
       <div class="setup-field">
         <label class="setup-label">⏱️ 每題作答倒數秒數</label>
@@ -1179,7 +1352,7 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 3：🎯 選擇出題模式 ================= -->
+  <!-- ================= 彈窗 4：🎯 選擇出題模式 ================= -->
   <div id="topic-mode-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box animate-pop-in" style="max-width:460px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1201,7 +1374,7 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 4：🎁 設定抽獎品項與數量 ================= -->
+  <!-- ================= 彈窗 5：🎁 設定抽獎品項與數量 ================= -->
   <div id="prize-settings-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box animate-pop-in" style="max-width:480px;border-color:#f9a8d4;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1223,7 +1396,7 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 5：🗺️ 題目地圖 ================= -->
+  <!-- ================= 彈窗 6：🗺️ 題目地圖 ================= -->
   <div id="map-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box animate-pop-in" style="max-width:540px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1237,7 +1410,7 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 6：📥 匯入 Excel 題庫 ================= -->
+  <!-- ================= 彈窗 7：📥 匯入 Excel 題庫 ================= -->
   <div id="excel-import-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box animate-pop-in" style="max-width:500px;border-color:#86efac;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1268,14 +1441,13 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 7：🤖 AI 智慧出題 ================= -->
+  <!-- ================= 彈窗 8：🤖 AI 智慧出題 ================= -->
   <div id="ai-quiz-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box animate-pop-in" style="max-width:520px;border-color:#a5b4fc;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h2 style="margin:0;font-size:19px;font-weight:900;color:#4338ca;">🤖 AI 智慧出題（自動建立新主題）</h2>
         <button id="btn-close-ai-quiz" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
       </div>
-
       <div class="setup-field">
         <label class="setup-label" for="input-ai-topic">🎯 主題名稱</label>
         <input id="input-ai-topic" type="text" class="setup-input" placeholder="例如：交通安全、反毒宣導、地震防災" />
@@ -1287,7 +1459,6 @@
           <button type="button" class="ai-chip" data-topic="環保愛地球">🌍 環保愛地球</button>
         </div>
       </div>
-
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div class="setup-field">
           <label class="setup-label" for="input-ai-count">🔢 出題題數（1～40 題）</label>
@@ -1302,12 +1473,10 @@
           </select>
         </div>
       </div>
-
       <div class="setup-field">
         <label class="setup-label" for="input-gemini-key">🔑 Gemini API Key（僅存於本機瀏覽器，絕不上傳 GitHub）</label>
         <input id="input-gemini-key" type="password" class="setup-input" placeholder="貼上您的 AIza... 金鑰（可至 Google AI Studio 免費取得）" />
       </div>
-
       <button id="btn-generate-ai-quiz" type="button" class="btn-start-challenge" style="width:100%;justify-content:center;font-size:15px;padding:11px;background:linear-gradient(135deg,#6366f1,#8b5cf6);">
         ✨ AI 立即生成題庫並加入遊戲
       </button>
@@ -1315,7 +1484,7 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 8：🛡️ 4 位數主持人密碼鎖（密碼 1111） ================= -->
+  <!-- ================= 彈窗 9：🛡️ 4 位數主持人密碼鎖（密碼 1111） ================= -->
   <div id="host-pin-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box animate-pop-in" style="max-width:350px;text-align:center;border-color:#0284c7;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1348,11 +1517,11 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 9：📊 活動戰報與一鍵備份還原 ================= -->
+  <!-- ================= 彈窗 10：📊 活動戰報、含手寫簽名圖片 Excel 匯出與備份 ================= -->
   <div id="report-backup-modal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-box animate-pop-in" style="max-width:540px;border-color:#f59e0b;">
+    <div class="modal-box animate-pop-in" style="max-width:580px;border-color:#f59e0b;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h2 style="margin:0;font-size:19px;font-weight:900;color:#92400e;">📊 活動戰報與一鍵備份／還原</h2>
+        <h2 style="margin:0;font-size:19px;font-weight:900;color:#92400e;">📊 活動戰報與領獎簽名 Excel 匯出</h2>
         <button id="btn-close-report-backup" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
       </div>
       <div class="report-stat-grid">
@@ -1362,10 +1531,12 @@
         <div class="report-stat-card"><div id="rep-prizes-given" class="report-stat-val" style="color:#d97706;">0</div><div class="report-stat-lbl">已發出獎品</div></div>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <button id="btn-export-report-csv" type="button" class="btn-pill btn-import" style="flex:1;min-height:38px;font-size:13px;">📄 匯出中獎明細 (.csv)</button>
-        <button id="btn-clear-prize-logs" type="button" class="btn-pill btn-reset" style="min-height:38px;font-size:12.5px;">🗑️ 清除明細</button>
+        <button id="btn-export-report-xlsx" type="button" class="btn-pill btn-import" style="flex:2;min-height:42px;font-size:13.5px;background:#10b981;color:#fff;border-color:#059669;">
+          📥 匯出含手寫簽名圖片 Excel (.xlsx)
+        </button>
+        <button id="btn-clear-prize-logs" type="button" class="btn-pill btn-reset" style="min-height:42px;font-size:12.5px;">🗑️ 清除明細</button>
       </div>
-      <div style="font-size:13px;font-weight:900;color:#0f172a;">🎁 中獎紀錄明細（最新在前）</div>
+      <div style="font-size:13px;font-weight:900;color:#0f172a;">🎁 中獎與領獎人簽名明細（C 欄獎品、D 欄內嵌手寫簽名圖）</div>
       <div id="report-log-list" class="report-log-list"></div>
       <div style="margin-top:12px;padding-top:10px;border-top:2px dashed #e2e8f0;">
         <div style="font-size:13.5px;font-weight:900;color:#0f172a;margin-bottom:6px;">💾 完整設定與自訂題庫備份／還原 (.json)</div>
@@ -1599,7 +1770,6 @@
 
     // ==================== 2. 50 種創意趣味開獎互動模式（30 種中華電信專屬 ＋ 20 種經典趣味） ====================
     const BONUS_MODES = [
-      // --- 【第一彈：保留的 10 個中華電信專屬開獎模式】 ---
       { key: 'cht_5g_tower', cht: true, icon: '📡', name: '5G 超高速訊號基地台', prompt: '請選擇 1 座 5G 訊號基地台發射滿格電波！', labels: ['中華藍 5G 基地台', '光纖綠 5G 基地台', '活力橘 5G 基地台'], color: '#0068B7' },
       { key: 'cht_hinet_turtle', cht: true, icon: '🔌', name: 'HiNet 光世代「小烏龜」路由器', prompt: '請啟動 1 台光世代小烏龜點亮五盞綠燈！', labels: ['1 號光纖小烏龜', '2 號極速小烏龜', '3 號智慧小烏龜'], color: '#0284c7' },
       { key: 'cht_satellite', cht: true, icon: '🛰️', name: '太空通訊衛星傳送門', prompt: '請指定 1 顆中華通訊衛星傳送驚喜光束！', labels: ['藍海一號衛星', '綠能二號衛星', '星光三號衛星'], color: '#0369a1' },
@@ -1610,8 +1780,6 @@
       { key: 'cht_payphone', cht: true, icon: '☎️', name: '經典復古公用電話亭', prompt: '請走進 1 座復古公用電話亭投幣接通大獎！', labels: ['經典綠電話亭', '活力橘電話亭', '天空藍電話亭'], color: '#16a34a' },
       { key: 'cht_hinet_shield', cht: true, icon: '🛡️', name: 'HiNet 防駭守門員安全盾', prompt: '請啟動 1 面防駭守門員資安盾牌擋下病毒！', labels: ['藍光資安防護盾', '綠能防詐守護盾', '黃金雲端安全盾'], color: '#0068B7' },
       { key: 'cht_5g_cloud', cht: true, icon: '☁️', name: '5G 智慧雲端高速下載寶庫', prompt: '請點擊 1 朵 5G 智慧雲端進行超高速下載！', labels: ['1G 飆速智慧雲', '2G 超頻智慧雲', '10G 旗艦智慧雲'], color: '#38bdf8' },
-
-      // --- 【第二彈：新增的 20 個中華電信 × 電信產業開獎模式】 ---
       { key: 'cht_rotary_phone', cht: true, icon: '📞', name: '懷舊轉盤式老電話', prompt: '請撥動 1 台復古轉盤電話呼叫幸運大獎！', labels: ['中華藍轉盤電話', '復古紅轉盤電話', '奶油白轉盤電話'], color: '#0068B7' },
       { key: 'cht_bbcall', cht: true, icon: '📟', name: '黃金 BB Call 呼叫器', prompt: '請按下 1 台懷舊 BB Call 讀取神祕中獎數字！', labels: ['透明藍 BB Call', '亮橘色 BB Call', '翡翠綠 BB Call'], color: '#E88B1A' },
       { key: 'cht_ic_card', cht: true, icon: '💳', name: '經典 IC 電話卡插卡機', prompt: '請將 1 張中華電信經典 IC 卡插入卡槽！', labels: ['台灣風景 IC 卡', '可愛動物 IC 卡', '黃金紀念 IC 卡'], color: '#6BA539' },
@@ -1632,8 +1800,6 @@
       { key: 'cht_manhole', cht: true, icon: '🕳️', name: '經典「中華電信人孔蓋」尋寶', prompt: '請用工程吊鉤拉開 1 座經典中華電信人孔蓋！', labels: ['1 號光纖人孔蓋', '2 號電信人孔蓋', '3 號百年紀念蓋'], color: '#475569' },
       { key: 'cht_esg_tree', cht: true, icon: '🌳', name: 'ESG 植樹造林碳匯小樹苗', prompt: '請澆灌 1 棵中華電信 ESG 永續植樹小樹苗！', labels: ['海岸防風小樹苗', '山林碳匯小樹苗', '校園綠蔭小樹苗'], color: '#6BA539' },
       { key: 'cht_microgrid', cht: true, icon: '🔋', name: '智慧微電網太陽能儲能箱', prompt: '請扳動綠色開關啟動智慧微電網儲能電力箱！', labels: ['太陽能儲能 1 號', '風力綠電 2 號', '智慧微電網 3 號'], color: '#16a34a' },
-
-      // --- 【第三彈：精選保留的 20 個經典趣味開獎模式（隨機淘汰 17 個後保留）】 ---
       { key: 'chest', cht: false, icon: '🏴‍☠️', name: '黃金幸運寶箱', prompt: '請從 3 個閃耀寶箱中選 1 個開啟！', labels: ['1 號黃金寶箱', '2 號寶石寶箱', '3 號翡翠寶箱'], color: '#f59e0b' },
       { key: 'target', cht: false, icon: '🎯', name: '可愛小箭靶', prompt: '請瞄準並點擊 1 個紅心箭靶發射小飛箭！', labels: ['1 號天空靶', '2 號蜜桃靶', '3 號薄荷靶'], color: '#ef4444' },
       { key: 'door', cht: false, icon: '🚪', name: '奇幻任意門', prompt: '請選擇 1 扇童話任意門推開看看！', labels: ['天空藍任意門', '蜜桃粉任意門', '薄荷綠任意門'], color: '#3b82f6' },
@@ -1657,7 +1823,7 @@
     ];
 
     // ==================== 3. 應用程式狀態與儲存 ====================
-    const STORAGE_KEY = 'little_safety_guardian_v6_50modes_cht30';
+    const STORAGE_KEY = 'little_safety_guardian_v7_mobile_sign_xlsx';
     const HOST_PIN = '1111';
     const WHEEL_COLORS = ['#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ec4899'];
 
@@ -1691,9 +1857,9 @@
 
     function getDefaultPrizes() {
       return [
-        { id: 'p1', name: '彩色筆組', count: 15, color: '#f43f5e', icon: '🖍️' },
-        { id: 'p2', name: '可愛小熊吊飾', count: 20, color: '#f59e0b', icon: '🧸' },
-        { id: 'p3', name: '守護神貼紙包', count: 30, color: '#10b981', icon: '🌟' }
+        { id: 'p1', name: '彩色筆組', count: 15, initialCount: 15, color: '#f43f5e', icon: '🖍️' },
+        { id: 'p2', name: '可愛小熊吊飾', count: 20, initialCount: 20, color: '#f59e0b', icon: '🧸' },
+        { id: 'p3', name: '守護神貼紙包', count: 30, initialCount: 30, color: '#10b981', icon: '🌟' }
       ];
     }
 
@@ -1802,12 +1968,8 @@
         const chosenTheme = candidates[Math.floor(Math.random() * candidates.length)];
         const qIdx = pools[chosenTheme].pop();
         order.push(qIdx);
-        if (chosenTheme === lastTheme) {
-          streak++;
-        } else {
-          lastTheme = chosenTheme;
-          streak = 1;
-        }
+        if (chosenTheme === lastTheme) streak++;
+        else { lastTheme = chosenTheme; streak = 1; }
       }
       return order;
     }
@@ -1859,13 +2021,18 @@
             selectedThemes = ALL_THEME_KEYS.slice();
           }
           if (Array.isArray(data.prizes) && data.prizes.length > 0) {
-            prizes = data.prizes.map((p, idx) => ({
-              id: p.id || `p_${idx}`,
-              name: String(p.name || '神秘好禮'),
-              count: Math.max(0, parseInt(p.count, 10) || 0),
-              color: p.color || WHEEL_COLORS[idx % WHEEL_COLORS.length],
-              icon: guessPrizeIcon(p.name)
-            }));
+            prizes = data.prizes.map((p, idx) => {
+              const cnt = Math.max(0, parseInt(p.count, 10) || 0);
+              const initCnt = typeof p.initialCount === 'number' ? Math.max(0, parseInt(p.initialCount, 10) || 0) : cnt;
+              return {
+                id: p.id || `p_${idx}`,
+                name: String(p.name || '神秘好禮'),
+                count: cnt,
+                initialCount: initCnt,
+                color: p.color || WHEEL_COLORS[idx % WHEEL_COLORS.length],
+                icon: guessPrizeIcon(p.name)
+              };
+            });
           }
           if (Array.isArray(data.prizeLogs)) prizeLogs = data.prizeLogs;
           if ([0, 15, 30, 60].includes(Number(data.challengeSeconds))) {
@@ -1892,7 +2059,7 @@
       currentIndex = questionOrder.length > 0 ? questionOrder[0] : -1;
     }
 
-    // ==================== 4. 動態背景插畫 ====================
+    // ==================== 4. 動態背景、音效、語音與煙火 ====================
     function updateDynamicBackground(idx) {
       const layer = document.getElementById('dynamic-bg-layer');
       if (!layer) return;
@@ -1922,7 +2089,6 @@
       `;
     }
 
-    // ==================== 5. 音效與語音朗讀 ====================
     function getAudioContext() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -2013,10 +2179,8 @@
       } catch (e) {}
     }
 
-    // ==================== 6. 滿版彩帶與煙火特效 ====================
     let confettiParticles = [];
     let confettiAnimId = null;
-
     function launchConfetti(intensity = 'normal') {
       const canvas = document.getElementById('confetti-canvas');
       if (!canvas) return;
@@ -2039,7 +2203,6 @@
           life: 1
         });
       }
-
       const bursts = intensity === 'grand' ? 5 : 2;
       for (let b = 0; b < bursts; b++) {
         const bx = w * (0.2 + Math.random() * 0.6);
@@ -2059,7 +2222,6 @@
           });
         }
       }
-
       if (confettiAnimId) return;
       function step() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -2079,17 +2241,13 @@
           ctx.restore();
           if (p.life <= 0 || p.y > canvas.height + 30) confettiParticles.splice(i, 1);
         }
-        if (confettiParticles.length > 0) {
-          confettiAnimId = requestAnimationFrame(step);
-        } else {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          confettiAnimId = null;
-        }
+        if (confettiParticles.length > 0) confettiAnimId = requestAnimationFrame(step);
+        else { ctx.clearRect(0, 0, canvas.width, canvas.height); confettiAnimId = null; }
       }
       confettiAnimId = requestAnimationFrame(step);
     }
 
-    // ==================== 7. Toast 提示與主持人密碼鎖 ====================
+    // ==================== 5. Toast 與主持人密碼鎖 ====================
     let toastTimer = null;
     function showToast(msg, icon = '✨') {
       const box = document.getElementById('toast-box');
@@ -2107,18 +2265,10 @@
       const dots = document.querySelectorAll('#pin-dots .pin-dot');
       dots.forEach((d, i) => {
         d.className = 'pin-dot';
-        if (state === 'error') {
-          d.classList.add('error');
-          d.textContent = pinBuffer[i] ? '●' : '';
-        } else if (state === 'success') {
-          d.classList.add('success');
-          d.textContent = '✓';
-        } else if (i < pinBuffer.length) {
-          d.classList.add('filled');
-          d.textContent = '●';
-        } else {
-          d.textContent = '';
-        }
+        if (state === 'error') { d.classList.add('error'); d.textContent = pinBuffer[i] ? '●' : ''; }
+        else if (state === 'success') { d.classList.add('success'); d.textContent = '✓'; }
+        else if (i < pinBuffer.length) { d.classList.add('filled'); d.textContent = '●'; }
+        else d.textContent = '';
       });
     }
 
@@ -2158,7 +2308,230 @@
       }
     }
 
-    // ==================== 8. 50 種趣味開獎模式引擎（30 中華電信專屬 ＋ 20 經典趣味） ====================
+    // ==================== 6. 💻 筆電主機 ＋ 📱 手機無線手寫簽名板（WebRTC 點對點連線） ====================
+    let hostPeer = null;
+    let hostConn = null;
+    let hostRoomId = '';
+    let hostSignCanvasCtx = null;
+    let hostSignHasStroke = false;
+
+    function getPhoneSignUrl() {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      return `${base}?sign=${encodeURIComponent(hostRoomId)}`;
+    }
+
+    function updatePhonePadStatusUI(connected, labelText) {
+      const btn = document.getElementById('btn-phone-pad');
+      const lbl = document.getElementById('phone-pad-label');
+      const statusEl = document.getElementById('host-peer-status');
+      const syncBadge = document.getElementById('bonus-phone-sync-badge');
+      if (btn) btn.classList.toggle('connected', connected);
+      if (lbl) lbl.textContent = connected ? '手機已連線 🟢' : '手機簽名板';
+      if (statusEl) statusEl.textContent = labelText;
+      if (syncBadge) {
+        syncBadge.textContent = connected
+          ? '🟢 手機簽名板已連線！已自動推送至手機請參加者簽名'
+          : '📱 可掃碼連線手機簽名，或直接於下方簽名';
+      }
+    }
+
+    function applyReceivedSignature(dataUrl) {
+      if (!dataUrl || !dataUrl.startsWith('data:image/')) return;
+      if (prizeLogs.length > 0) {
+        prizeLogs[0].signature = dataUrl;
+        saveProgress();
+      }
+      const prevBox = document.getElementById('host-sign-received-preview');
+      const prevImg = document.getElementById('host-sign-preview-img');
+      const localArea = document.getElementById('host-local-sign-area');
+      if (prevBox && prevImg) {
+        prevImg.src = dataUrl;
+        prevBox.style.display = 'block';
+      }
+      if (localArea) localArea.style.display = 'none';
+      playCorrectSound();
+      showToast('✍️ 已收到領獎人的手寫簽名並存檔！', '✍️');
+    }
+
+    function initHostPeerServer() {
+      if (hostPeer && !hostPeer.destroyed) return;
+      hostRoomId = 'cht-sign-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const signUrl = getPhoneSignUrl();
+      const urlInp = document.getElementById('input-phone-sign-url');
+      if (urlInp) urlInp.value = signUrl;
+
+      const qrBox = document.getElementById('qr-code-container');
+      if (qrBox) {
+        qrBox.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrBox, { text: signUrl, width: 172, height: 172, colorDark: '#0f172a', colorLight: '#ffffff' });
+        } else {
+          qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=172x172&data=${encodeURIComponent(signUrl)}" alt="QR Code" width="172" height="172" />`;
+        }
+      }
+
+      if (typeof Peer === 'undefined') {
+        updatePhonePadStatusUI(false, '⚠️ 離線環境無法建立無線連線，請使用本機手寫簽名板');
+        return;
+      }
+
+      try {
+        hostPeer = new Peer(hostRoomId);
+        hostPeer.on('open', () => {
+          updatePhonePadStatusUI(false, '📡 等待手機掃描 QR Code 連線中...');
+        });
+        hostPeer.on('connection', (conn) => {
+          hostConn = conn;
+          updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
+          showToast('📱 手機手寫簽名板已連線成功！', '📱');
+          conn.on('data', (msg) => {
+            if (msg && msg.type === 'SUBMIT_SIGN' && msg.dataUrl) {
+              applyReceivedSignature(msg.dataUrl);
+            }
+          });
+          conn.on('close', () => {
+            hostConn = null;
+            updatePhonePadStatusUI(false, '⚠️ 手機已斷開連線，可重新掃碼');
+          });
+        });
+        hostPeer.on('error', () => {
+          updatePhonePadStatusUI(false, '⚠️ 無線通道暫時無法連線，仍可使用本機簽名');
+        });
+      } catch (e) {
+        updatePhonePadStatusUI(false, '⚠️ 無法啟動無線通道，請使用本機簽名');
+      }
+    }
+
+    function initSignatureCanvas(canvasEl, onDrawStart) {
+      const ctx = canvasEl.getContext('2d');
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0f172a';
+      let drawing = false;
+
+      function getPos(e) {
+        const rect = canvasEl.getBoundingClientRect();
+        const scaleX = canvasEl.width / rect.width;
+        const scaleY = canvasEl.height / rect.height;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+      }
+
+      function start(e) {
+        e.preventDefault();
+        drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        if (onDrawStart) onDrawStart();
+      }
+      function move(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+      function end() { drawing = false; }
+
+      canvasEl.addEventListener('mousedown', start);
+      canvasEl.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvasEl.addEventListener('touchstart', start, { passive: false });
+      canvasEl.addEventListener('touchmove', move, { passive: false });
+      canvasEl.addEventListener('touchend', end);
+      return ctx;
+    }
+
+    // ==================== 📱 手機端專屬全螢幕手寫簽名模式 ====================
+    function startMobileClientMode(targetRoomId) {
+      document.getElementById('desktop-app-shell').style.display = 'none';
+      const mobScreen = document.getElementById('mobile-sign-screen');
+      mobScreen.classList.add('active');
+
+      const canvas = document.getElementById('mobile-sign-canvas');
+      const box = document.getElementById('mob-canvas-box');
+      const placeholder = document.getElementById('mob-placeholder');
+      let hasDrawn = false;
+
+      function resizeMobCanvas() {
+        canvas.width = Math.max(300, box.clientWidth);
+        canvas.height = Math.max(220, box.clientHeight);
+        const c = canvas.getContext('2d');
+        c.lineWidth = 4.2;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.strokeStyle = '#0f172a';
+      }
+      resizeMobCanvas();
+      window.addEventListener('resize', resizeMobCanvas);
+
+      initSignatureCanvas(canvas, () => {
+        hasDrawn = true;
+        placeholder.style.display = 'none';
+      });
+
+      let conn = null;
+      const statusEl = document.getElementById('mob-conn-status');
+      const prizeTitleEl = document.getElementById('mob-prize-title');
+
+      if (typeof Peer !== 'undefined') {
+        const peer = new Peer();
+        peer.on('open', () => {
+          conn = peer.connect(targetRoomId, { reliable: true });
+          conn.on('open', () => {
+            statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
+            showToast('已成功連線到筆電主控台！', '🟢');
+          });
+          conn.on('data', (msg) => {
+            if (msg && msg.type === 'REQUEST_SIGN') {
+              const ctx = canvas.getContext('2d');
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              hasDrawn = false;
+              placeholder.style.display = 'flex';
+              prizeTitleEl.textContent = `🎉 恭喜獲得：【${msg.prizeIcon || '🎁'} ${msg.prizeName}】`;
+              if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+            }
+          });
+          conn.on('close', () => {
+            statusEl.textContent = '⚠️ 與筆電連線中斷，請重新掃描 QR Code';
+          });
+        });
+        peer.on('error', () => {
+          statusEl.textContent = '⚠️ 連線失敗，請確認筆電端已開啟並重新掃碼';
+        });
+      }
+
+      document.getElementById('btn-mob-clear').addEventListener('click', () => {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+        placeholder.style.display = 'flex';
+      });
+
+      document.getElementById('btn-mob-submit').addEventListener('click', () => {
+        if (!hasDrawn) {
+          showToast('請先在白色框內簽名再送出喔！', '✍️');
+          return;
+        }
+        if (!conn || !conn.open) {
+          showToast('尚未連上筆電主畫面，請重新掃描 QR Code', '⚠️');
+          return;
+        }
+        const dataUrl = canvas.toDataURL('image/png');
+        conn.send({ type: 'SUBMIT_SIGN', dataUrl });
+        showToast('✅ 簽名已成功傳送至筆電！', '🎉');
+        prizeTitleEl.textContent = '✅ 已送出簽名！等待下一位得獎者...';
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+        placeholder.style.display = 'flex';
+      });
+    }
+
+    // ==================== 7. 50 種趣味開獎模式引擎 ====================
     function getTotalRemainingPrizes() {
       return prizes.reduce((acc, p) => acc + Math.max(0, p.count), 0);
     }
@@ -2183,319 +2556,74 @@
     }
 
     function buildModeSlotVisualSVG(modeKey, slotIdx) {
-      // 中華電信三原色：中華藍 #0068B7、光纖綠 #6BA539、活力橘 #E88B1A
       const chtColors = ['#0068B7', '#6BA539', '#E88B1A'];
       const genColors = ['#38bdf8', '#fb7185', '#34d399'];
       const c = chtColors[slotIdx % 3];
       const gc = genColors[slotIdx % 3];
 
-      // 1. 5G 超高速訊號基地台
       if (modeKey === 'cht_5g_tower') {
-        return `<svg viewBox="0 0 100 90" width="92" height="82" fill="none">
+        return `<svg viewBox="0 0 100 90" width="84" height="74" fill="none">
           <path d="M32 22 A24 24 0 0 1 68 22" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/>
           <path d="M39 29 A15 15 0 0 1 61 29" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/>
           <circle cx="50" cy="34" r="5" fill="#FBBF24"/>
           <path d="M50 38 L34 82 H66 L50 38 Z" stroke="${c}" stroke-width="3.5" fill="${c}22"/>
-          <line x1="40" y1="62" x2="60" y2="62" stroke="${c}" stroke-width="3"/>
           <text x="50" y="77" text-anchor="middle" font-size="11" font-weight="900" fill="${c}">5G</text>
         </svg>`;
       }
-      // 2. HiNet 光世代小烏龜路由器
       if (modeKey === 'cht_hinet_turtle') {
-        return `<svg viewBox="0 0 110 90" width="96" height="80" fill="none">
+        return `<svg viewBox="0 0 110 90" width="88" height="74" fill="none">
           <line x1="32" y1="14" x2="32" y2="42" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
           <line x1="78" y1="14" x2="78" y2="42" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
           <rect x="18" y="42" width="74" height="32" rx="10" fill="#FFFFFF" stroke="${c}" stroke-width="3.5"/>
-          <circle cx="32" cy="58" r="3.5" fill="#22C55E"/>
-          <circle cx="44" cy="58" r="3.5" fill="#22C55E"/>
-          <circle cx="56" cy="58" r="3.5" fill="#22C55E"/>
-          <circle cx="68" cy="58" r="3.5" fill="#FBBF24"/>
-          <circle cx="80" cy="58" r="3.5" fill="#38BDF8"/>
+          <circle cx="32" cy="58" r="3.5" fill="#22C55E"/><circle cx="44" cy="58" r="3.5" fill="#22C55E"/><circle cx="56" cy="58" r="3.5" fill="#22C55E"/>
           <text x="55" y="37" text-anchor="middle" font-size="9.5" font-weight="900" fill="${c}">HiNet 光世代</text>
         </svg>`;
       }
-      // 3. 太空通訊衛星
       if (modeKey === 'cht_satellite') {
-        return `<svg viewBox="0 0 110 90" width="96" height="80" fill="none">
+        return `<svg viewBox="0 0 110 90" width="88" height="74" fill="none">
           <rect x="10" y="34" width="26" height="18" rx="3" fill="#0068B7" stroke="#1e293b" stroke-width="2.5"/>
           <rect x="74" y="34" width="26" height="18" rx="3" fill="#0068B7" stroke="#1e293b" stroke-width="2.5"/>
           <rect x="42" y="28" width="26" height="30" rx="6" fill="#FBBF24" stroke="#78350F" stroke-width="2.5"/>
           <path d="M44 58 Q55 72 66 58" stroke="${c}" stroke-width="3.5" fill="none"/>
-          <circle cx="55" cy="74" r="3.5" fill="${c}"/>
         </svg>`;
       }
-      // 4. ESG 綠色永續太陽能基地台
       if (modeKey === 'cht_esg_solar') {
-        return `<svg viewBox="0 0 110 90" width="96" height="80" fill="none">
+        return `<svg viewBox="0 0 110 90" width="88" height="74" fill="none">
           <polygon points="24,22 86,22 76,46 14,46" fill="#0068B7" stroke="#1e293b" stroke-width="2.5"/>
-          <line x1="50" y1="22" x2="45" y2="46" stroke="#7dd3fc" stroke-width="2"/>
-          <line x1="20" y1="34" x2="80" y2="34" stroke="#7dd3fc" stroke-width="2"/>
           <rect x="46" y="46" width="8" height="34" fill="#64748b"/>
           <path d="M54 64 C66 52 80 54 84 62 C76 70 64 70 54 64 Z" fill="#6BA539"/>
         </svg>`;
       }
-      // 5. 5G 黃金 SIM 卡
       if (modeKey === 'cht_5g_sim') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
+        return `<svg viewBox="0 0 100 90" width="84" height="74" fill="none">
           <path d="M26 14 H62 L76 28 V76 H26 Z" fill="${c}" stroke="#1e293b" stroke-width="3"/>
           <rect x="36" y="38" width="28" height="24" rx="4" fill="#FDE047" stroke="#B45309" stroke-width="2.5"/>
           <text x="50" y="30" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">5G SIM</text>
         </svg>`;
       }
-      // 6. MOD 遙控器
-      if (modeKey === 'cht_mod_remote') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <rect x="33" y="10" width="34" height="72" rx="10" fill="#1e293b" stroke="${c}" stroke-width="3"/>
-          <circle cx="43" cy="22" r="3.5" fill="#EF4444"/>
-          <circle cx="57" cy="22" r="3.5" fill="#22C55E"/>
-          <circle cx="50" cy="40" r="8" fill="${c}"/>
-          <text x="50" y="66" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">MOD</text>
-        </svg>`;
-      }
-      // 7. 國際海底光纜
-      if (modeKey === 'cht_subsea_cable') {
-        return `<svg viewBox="0 0 110 90" width="96" height="80" fill="none">
-          <rect x="10" y="14" width="90" height="62" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
-          <path d="M14 52 Q38 36 60 52 T96 46" stroke="${c}" stroke-width="7" stroke-linecap="round"/>
-          <path d="M14 52 Q38 36 60 52 T96 46" stroke="#FEF08A" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/>
-        </svg>`;
-      }
-      // 8. 經典復古公用電話亭
-      if (modeKey === 'cht_payphone') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <rect x="28" y="14" width="44" height="68" rx="6" fill="${c}" stroke="#1e293b" stroke-width="3"/>
-          <rect x="35" y="26" width="30" height="36" rx="3" fill="#e0f2fe"/>
-          <text x="50" y="22" text-anchor="middle" font-size="8" font-weight="900" fill="#FFFFFF">PHONE</text>
-        </svg>`;
-      }
-      // 9. HiNet 防駭守門員安全盾
       if (modeKey === 'cht_hinet_shield') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
+        return `<svg viewBox="0 0 100 90" width="84" height="74" fill="none">
           <path d="M50 10 L82 22 V46 C82 65 68 77 50 84 C32 77 18 65 18 46 V22 L50 10 Z" fill="${c}" stroke="#1e293b" stroke-width="3"/>
           <path d="M36 46 L46 56 L66 36" stroke="#FDE047" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>`;
       }
-      // 10. 5G 智慧雲端下載寶庫
-      if (modeKey === 'cht_5g_cloud') {
-        return `<svg viewBox="0 0 110 90" width="96" height="80" fill="none">
-          <path d="M32 64 H80 A16 16 0 0 0 82 32 A22 22 0 0 0 40 28 A18 18 0 0 0 32 64 Z" fill="#FFFFFF" stroke="${c}" stroke-width="3.5"/>
-          <path d="M55 36 V54 M47 47 L55 55 L63 47" stroke="${c}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>`;
-      }
-      // 11. 懷舊轉盤式老電話
-      if (modeKey === 'cht_rotary_phone') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <path d="M24 26 Q55 12 86 26" stroke="${c}" stroke-width="9" stroke-linecap="round"/>
-          <path d="M26 68 L34 36 H76 L84 68 Z" fill="${c}" stroke="#1e293b" stroke-width="3"/>
-          <circle cx="55" cy="53" r="11" fill="#FFFFFF" stroke="#1e293b" stroke-width="2.5"/>
-          <circle cx="55" cy="53" r="4" fill="#FBBF24"/>
-        </svg>`;
-      }
-      // 12. 黃金 BB Call 呼叫器
-      if (modeKey === 'cht_bbcall') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <rect x="20" y="24" width="70" height="44" rx="10" fill="${c}" stroke="#1e293b" stroke-width="3"/>
-          <rect x="28" y="32" width="54" height="18" rx="4" fill="#D9F99D"/>
-          <text x="55" y="45" text-anchor="middle" font-size="11" font-weight="900" fill="#14532D">520-888</text>
-          <circle cx="72" cy="58" r="4" fill="#22C55E"/>
-        </svg>`;
-      }
-      // 13. 經典 IC 電話卡
-      if (modeKey === 'cht_ic_card') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <rect x="16" y="22" width="78" height="48" rx="8" fill="${c}" stroke="#1e293b" stroke-width="3"/>
-          <rect x="26" y="38" width="16" height="14" rx="3" fill="#FDE047"/>
-          <text x="66" y="49" text-anchor="middle" font-size="10.5" font-weight="900" fill="#FFFFFF">CHT IC卡</text>
-        </svg>`;
-      }
-      // 14. 辦公室高速傳真機
-      if (modeKey === 'cht_fax') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <rect x="34" y="14" width="42" height="22" fill="#FFFFFF" stroke="#64748b" stroke-width="2.5"/>
-          <rect x="20" y="34" width="70" height="38" rx="8" fill="#F8FAFC" stroke="${c}" stroke-width="3"/>
-          <line x1="42" y1="22" x2="68" y2="22" stroke="${c}" stroke-width="2.5"/>
-        </svg>`;
-      }
-      // 15. Hami Pay 感應支付
-      if (modeKey === 'cht_hami_pay') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <rect x="30" y="12" width="40" height="66" rx="8" fill="#1e293b" stroke="${c}" stroke-width="3"/>
-          <rect x="35" y="20" width="30" height="48" rx="4" fill="#e0f2fe"/>
-          <text x="50" y="46" text-anchor="middle" font-size="10" font-weight="900" fill="${c}">HamiPay</text>
-        </svg>`;
-      }
-      // 16. Hami Video 影劇館放映機
-      if (modeKey === 'cht_hami_video') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <circle cx="36" cy="28" r="12" fill="${c}" stroke="#1e293b" stroke-width="2.5"/>
-          <circle cx="62" cy="28" r="12" fill="${c}" stroke="#1e293b" stroke-width="2.5"/>
-          <rect x="26" y="38" width="46" height="28" rx="6" fill="#1e293b"/>
-          <polygon points="72,44 92,36 92,68 72,60" fill="#FBBF24"/>
-        </svg>`;
-      }
-      // 17. 全屋通 Wi-Fi 7 網狀路由器
-      if (modeKey === 'cht_wifi7') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <rect x="32" y="22" width="36" height="54" rx="16" fill="#FFFFFF" stroke="${c}" stroke-width="3.5"/>
-          <ellipse cx="50" cy="28" rx="14" ry="4" stroke="#22C55E" stroke-width="3"/>
-          <text x="50" y="54" text-anchor="middle" font-size="10" font-weight="900" fill="${c}">Wi-Fi 7</text>
-        </svg>`;
-      }
-      // 18. MOD 4K 機上盒
-      if (modeKey === 'cht_mod_4k') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <rect x="18" y="34" width="74" height="26" rx="8" fill="#1e293b" stroke="${c}" stroke-width="3"/>
-          <circle cx="30" cy="47" r="4" fill="#22C55E"/>
-          <text x="64" y="51" text-anchor="middle" font-size="11" font-weight="900" fill="#FDE047">MOD 4K</text>
-        </svg>`;
-      }
-      // 19. 來電答鈴音樂點唱機
-      if (modeKey === 'cht_ringtone') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <path d="M26 76 V42 A24 24 0 0 1 74 42 V76 Z" fill="${c}" stroke="#1e293b" stroke-width="3"/>
-          <circle cx="50" cy="42" r="12" fill="#FEF08A"/>
-          <text x="50" y="47" text-anchor="middle" font-size="15">🎵</text>
-        </svg>`;
-      }
-      // 20. 5G XR/VR 眼鏡
-      if (modeKey === 'cht_vr_glasses') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <rect x="18" y="28" width="74" height="34" rx="12" fill="#1e293b" stroke="${c}" stroke-width="3.5"/>
-          <rect x="26" y="35" width="58" height="20" rx="8" fill="#38BDF8"/>
-          <text x="55" y="49" text-anchor="middle" font-size="11" font-weight="900" fill="#0F172A">5G VR</text>
-        </svg>`;
-      }
-      // 21. IDC 雲端資料中心伺服器機櫃
-      if (modeKey === 'cht_idc_rack') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <rect x="28" y="12" width="44" height="68" rx="6" fill="#1e293b" stroke="${c}" stroke-width="3"/>
-          <rect x="34" y="20" width="32" height="10" rx="2" fill="#334155"/><circle cx="40" cy="25" r="2.5" fill="#22C55E"/>
-          <rect x="34" y="36" width="32" height="10" rx="2" fill="#334155"/><circle cx="40" cy="41" r="2.5" fill="#22C55E"/>
-          <rect x="34" y="52" width="32" height="10" rx="2" fill="#334155"/><circle cx="40" cy="57" r="2.5" fill="#38BDF8"/>
-        </svg>`;
-      }
-      // 22. 5G 智慧無人機
-      if (modeKey === 'cht_5g_drone') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <line x1="16" y1="24" x2="42" y2="24" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
-          <line x1="68" y1="24" x2="94" y2="24" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
-          <rect x="38" y="30" width="34" height="16" rx="8" fill="${c}"/>
-          <rect x="43" y="50" width="24" height="20" rx="4" fill="#FBBF24" stroke="#78350F" stroke-width="2"/>
-        </svg>`;
-      }
-      // 23. 5G 智慧車聯網無人自駕車
-      if (modeKey === 'cht_5g_bus') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <rect x="18" y="26" width="74" height="38" rx="10" fill="${c}" stroke="#1e293b" stroke-width="3"/>
-          <rect x="26" y="33" width="58" height="14" rx="4" fill="#e0f2fe"/>
-          <circle cx="34" cy="66" r="8" fill="#1e293b"/>
-          <circle cx="76" cy="66" r="8" fill="#1e293b"/>
-        </svg>`;
-      }
-      // 24. 5G 智慧城市多功能路燈桿
-      if (modeKey === 'cht_smart_pole') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <rect x="46" y="22" width="8" height="60" fill="#475569"/>
-          <path d="M50 22 H74" stroke="${c}" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="74" cy="26" r="6" fill="#FDE047"/>
-          <rect x="34" y="40" width="32" height="16" rx="4" fill="${c}"/>
-          <text x="50" y="51" text-anchor="middle" font-size="9" font-weight="900" fill="#FFF">5G CITY</text>
-        </svg>`;
-      }
-      // 25. 中華電信研究院 AI 機器人
-      if (modeKey === 'cht_ai_robot') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <rect x="28" y="24" width="44" height="36" rx="10" fill="#FFFFFF" stroke="${c}" stroke-width="3.5"/>
-          <circle cx="42" cy="40" r="4.5" fill="#0068B7"/>
-          <circle cx="58" cy="40" r="4.5" fill="#0068B7"/>
-          <path d="M42 50 Q50 56 58 50" stroke="#6BA539" stroke-width="3" stroke-linecap="round"/>
-          <text x="50" y="75" text-anchor="middle" font-size="10" font-weight="900" fill="${c}">CHT AI</text>
-        </svg>`;
-      }
-      // 26. 5G 智慧電動車充電樁
-      if (modeKey === 'cht_ev_charger') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <rect x="30" y="16" width="36" height="62" rx="8" fill="#FFFFFF" stroke="${c}" stroke-width="3.5"/>
-          <path d="M50 28 L42 46 H50 L46 62 L58 42 H50 Z" fill="#FBBF24"/>
-          <path d="M66 44 Q82 44 82 62" stroke="#16a34a" stroke-width="4" fill="none"/>
-        </svg>`;
-      }
-      // 27. 電信工程師光纖熔接機
-      if (modeKey === 'cht_fiber_splicer') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <line x1="8" y1="45" x2="48" y2="45" stroke="#38BDF8" stroke-width="4"/>
-          <line x1="62" y1="45" x2="102" y2="45" stroke="#6BA539" stroke-width="4"/>
-          <rect x="34" y="26" width="42" height="38" rx="8" fill="#FACC15" stroke="#78350F" stroke-width="3"/>
-          <circle cx="55" cy="45" r="6" fill="#EF4444"/>
-        </svg>`;
-      }
-      // 28. 經典中華電信人孔蓋
       if (modeKey === 'cht_manhole') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
+        return `<svg viewBox="0 0 100 90" width="84" height="74" fill="none">
           <circle cx="50" cy="45" r="35" fill="#475569" stroke="#1e293b" stroke-width="3.5"/>
           <circle cx="50" cy="45" r="27" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
           <text x="50" y="49" text-anchor="middle" font-size="11" font-weight="900" fill="#FDE047">中華電信</text>
         </svg>`;
       }
-      // 29. ESG 植樹造林碳匯小樹苗
-      if (modeKey === 'cht_esg_tree') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <path d="M32 62 H68 L62 80 H38 Z" fill="#D97706" stroke="#78350F" stroke-width="2.5"/>
-          <path d="M50 62 V38" stroke="#6BA539" stroke-width="5" stroke-linecap="round"/>
-          <path d="M50 44 C34 32 24 38 26 48 C34 54 44 50 50 44 Z" fill="#6BA539"/>
-          <path d="M50 38 C66 26 76 32 74 42 C66 48 56 44 50 38 Z" fill="#84CC16"/>
-        </svg>`;
-      }
-      // 30. 智慧微電網太陽能儲能箱
-      if (modeKey === 'cht_microgrid') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
-          <rect x="24" y="24" width="62" height="50" rx="8" fill="#6BA539" stroke="#1e293b" stroke-width="3"/>
-          <rect x="34" y="34" width="42" height="16" rx="4" fill="#DCFCE7"/>
-          <text x="55" y="46" text-anchor="middle" font-size="10" font-weight="900" fill="#14532D">100% GREEN</text>
-        </svg>`;
-      }
-
-      // --- 經典趣味模式 SVG ---
       if (modeKey === 'chest') {
-        return `<svg viewBox="0 0 110 90" width="94" height="80" fill="none">
+        return `<svg viewBox="0 0 110 90" width="88" height="74" fill="none">
           <rect x="15" y="34" width="80" height="44" rx="8" fill="#D97706" stroke="#78350F" stroke-width="3.5"/>
           <path d="M13 36 C13 18 97 18 97 36 Z" fill="#F59E0B" stroke="#78350F" stroke-width="3.5"/>
           <rect x="46" y="30" width="18" height="20" rx="4" fill="#FDE047" stroke="#78350F" stroke-width="3"/>
         </svg>`;
       }
-      if (modeKey === 'target') {
-        return `<svg viewBox="0 0 100 90" width="90" height="80" fill="none">
-          <circle cx="50" cy="45" r="36" fill="${gc}" stroke="#1e293b" stroke-width="3"/>
-          <circle cx="50" cy="45" r="24" fill="#FFFFFF"/>
-          <circle cx="50" cy="45" r="12" fill="#EF4444"/>
-        </svg>`;
-      }
-      if (modeKey === 'door') {
-        return `<svg viewBox="0 0 100 90" width="86" height="80" fill="none">
-          <path d="M24 84 V28 A26 26 0 0 1 76 28 V84 Z" fill="${gc}" stroke="#1e293b" stroke-width="3.5"/>
-          <circle cx="64" cy="52" r="4.5" fill="#FDE047"/>
-        </svg>`;
-      }
-      if (modeKey === 'dino') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <path d="M50 10 C70 10 82 36 82 58 C82 74 68 82 50 82 C32 82 18 74 18 58 C18 36 30 10 50 10 Z" fill="#FEF9C3" stroke="#16A34A" stroke-width="3.5"/>
-          <circle cx="38" cy="44" r="6" fill="${gc}"/><circle cx="62" cy="56" r="7" fill="${gc}"/>
-        </svg>`;
-      }
-      if (modeKey === 'balloon') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <ellipse cx="50" cy="38" rx="26" ry="30" fill="${gc}" stroke="#1e293b" stroke-width="3"/>
-          <path d="M50 68 Q46 78 52 86" stroke="#64748b" stroke-width="2.5"/>
-        </svg>`;
-      }
-      if (modeKey === 'rocket') {
-        return `<svg viewBox="0 0 100 90" width="88" height="80" fill="none">
-          <circle cx="50" cy="45" r="28" fill="${gc}" stroke="#1e293b" stroke-width="3"/>
-          <ellipse cx="50" cy="45" rx="42" ry="10" transform="rotate(-18 50 45)" stroke="#FBBF24" stroke-width="4"/>
-        </svg>`;
-      }
       const m = BONUS_MODES.find(x => x.key === modeKey) || BONUS_MODES[0];
-      return `<div style="width:78px;height:78px;border-radius:22px;background:${gc}22;border:3px solid ${gc};display:flex;align-items:center;justify-content:center;font-size:44px;">${m.icon}</div>`;
+      const badgeCol = m.cht ? c : gc;
+      return `<div style="width:72px;height:72px;border-radius:20px;background:${badgeCol}22;border:3px solid ${badgeCol};display:flex;align-items:center;justify-content:center;font-size:40px;">${m.icon}</div>`;
     }
 
     function openBonusStageModal(forceNewMode = true) {
@@ -2503,9 +2631,7 @@
         showToast('🎁 獎品已全部抽完囉！如需補貨請點「抽獎品」設定', '🎁');
         return;
       }
-      if (forceNewMode) {
-        currentBonusModeIndex = getNextRandomBonusModeIdx();
-      }
+      if (forceNewMode) currentBonusModeIndex = getNextRandomBonusModeIdx();
       currentChestSlots = pickThreeSlotsEqualProbability();
       isChestOpenedForCurrent = false;
       isBonusAnimating = false;
@@ -2516,6 +2642,7 @@
       document.getElementById('bonus-stage-title').textContent = `🎉 答對了！${modeObj.prompt}`;
       document.getElementById('bonus-stage-sub').textContent = '3 個選項中獎機率完全相同，快點擊你最有直覺的那一個！';
       document.getElementById('bonus-result-banner').style.display = 'none';
+      document.getElementById('bonus-sign-section').style.display = 'none';
       document.getElementById('btn-switch-bonus-mode').style.display = 'inline-flex';
       document.getElementById('select-bonus-mode').style.display = 'inline-block';
       document.getElementById('select-bonus-mode').value = modeObj.key;
@@ -2527,11 +2654,9 @@
     function renderBonusStage(modeObj) {
       const stage = document.getElementById('chests-stage');
       stage.innerHTML = '';
-
       currentChestSlots.forEach((slotPrize, idx) => {
         const card = document.createElement('div');
         card.className = `bonus-slot-card ${modeObj.cht ? 'cht-themed' : ''}`;
-        card.dataset.slot = String(idx);
         card.innerHTML = `
           <div class="bonus-slot-svg">${buildModeSlotVisualSVG(modeObj.key, idx)}</div>
           <div class="bonus-slot-label">${modeObj.labels[idx] || `第 ${idx + 1} 號驚喜`}</div>
@@ -2567,7 +2692,8 @@
           themeName: q ? getThemeMeta(q.theme).name : '-',
           prizeName: wonSlot.name,
           prizeIcon: wonSlot.icon || guessPrizeIcon(wonSlot.name),
-          remaining: wonSlot.remaining ?? 0
+          remaining: wonSlot.remaining ?? 0,
+          signature: ''
         });
       }
 
@@ -2594,7 +2720,7 @@
           card.classList.add('unselected-reveal');
           card.innerHTML = `
             <div class="bonus-prize-reveal">
-              <div class="bonus-prize-icon" style="font-size:34px;opacity:0.8;">${iconStr}</div>
+              <div class="bonus-prize-icon" style="font-size:32px;opacity:0.8;">${iconStr}</div>
               <div class="bonus-prize-name" style="font-size:14px;color:#475569;">${sp.name}</div>
               <span class="bonus-prize-tag missed">其他選項內容</span>
             </div>
@@ -2606,15 +2732,36 @@
       banner.style.display = 'block';
       document.getElementById('bonus-win-headline').textContent = `${modeObj.icon} 恭喜抽中：【${wonSlot.icon || ''} ${wonSlot.name}】！`;
       document.getElementById('bonus-win-subline').textContent = `已自動從庫存扣除 1 個（此品項剩餘 ${wonSlot.remaining ?? 0} 個）`;
+
+      const signSec = document.getElementById('bonus-sign-section');
+      const prevBox = document.getElementById('host-sign-received-preview');
+      const localArea = document.getElementById('host-local-sign-area');
+      const hostCanvas = document.getElementById('host-sign-canvas');
+      if (hostSignCanvasCtx && hostCanvas) {
+        hostSignCanvasCtx.clearRect(0, 0, hostCanvas.width, hostCanvas.height);
+        hostSignHasStroke = false;
+      }
+      prevBox.style.display = 'none';
+      localArea.style.display = 'block';
+      signSec.style.display = 'block';
+
+      if (hostConn && hostConn.open) {
+        hostConn.send({
+          type: 'REQUEST_SIGN',
+          prizeName: wonSlot.name,
+          prizeIcon: wonSlot.icon || '🎁'
+        });
+        updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已連線！');
+      } else {
+        updatePhonePadStatusUI(false, '📡 等待手機掃描 QR Code 連線中...');
+      }
+
       isBonusAnimating = false;
     }
 
-    // ==================== 9. 倒數計時與答題渲染 ====================
+    // ==================== 8. 倒數計時與答題渲染 ====================
     function stopTimer() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
     }
 
     function updateTimerUI() {
@@ -2635,7 +2782,6 @@
 
       gateDesc.innerHTML = `按下按鈕後會立刻揭曉題目並開始 <strong>${challengeSeconds} 秒倒數計時</strong>，看看你能不能在時間內答對！`;
       gateBtn.textContent = `開始挑戰（倒數 ${challengeSeconds} 秒）`;
-
       const pct = Math.max(0, (timerSeconds / challengeSeconds) * 100);
       fill.style.width = `${pct}%`;
 
@@ -2652,16 +2798,9 @@
         return;
       }
       pill.textContent = `⏱️ 剩餘 ${timerSeconds} 秒`;
-      if (timerSeconds <= 5) {
-        pill.className = 'timer-pill danger';
-        fill.className = 'timer-fill danger';
-      } else if (timerSeconds <= Math.max(6, Math.round(challengeSeconds * 0.5))) {
-        pill.className = 'timer-pill warn';
-        fill.className = 'timer-fill warn';
-      } else {
-        pill.className = 'timer-pill';
-        fill.className = 'timer-fill';
-      }
+      if (timerSeconds <= 5) { pill.className = 'timer-pill danger'; fill.className = 'timer-fill danger'; }
+      else if (timerSeconds <= Math.max(6, Math.round(challengeSeconds * 0.5))) { pill.className = 'timer-pill warn'; fill.className = 'timer-fill warn'; }
+      else { pill.className = 'timer-pill'; fill.className = 'timer-fill'; }
     }
 
     function resetChallengeGate() {
@@ -2713,15 +2852,9 @@
 
     function goToNextQuestion() {
       const nextIdx = getNextUnansweredInOrder();
-      if (nextIdx >= 0) {
-        currentIndex = nextIdx;
-        resetChallengeGate();
-        renderAll();
-      } else {
-        currentIndex = -1;
-        resetChallengeGate();
-        renderAll();
-      }
+      currentIndex = nextIdx >= 0 ? nextIdx : -1;
+      resetChallengeGate();
+      renderAll();
     }
 
     function renderThemeTabs() {
@@ -2752,17 +2885,10 @@
         btn.className = `theme-tab ${isSelected ? 'active' : ''}`;
         btn.textContent = `${meta.icon} ${meta.name} (${count})`;
         btn.addEventListener('click', () => {
-          if (isAll) {
-            selectedThemes = [tKey];
-          } else if (selectedThemes.includes(tKey)) {
-            if (selectedThemes.length > 1) {
-              selectedThemes = selectedThemes.filter(k => k !== tKey);
-            } else {
-              selectedThemes = ALL_THEME_KEYS.slice();
-            }
-          } else {
-            selectedThemes = [...selectedThemes, tKey];
-          }
+          if (isAll) selectedThemes = [tKey];
+          else if (selectedThemes.includes(tKey)) {
+            selectedThemes = selectedThemes.length > 1 ? selectedThemes.filter(k => k !== tKey) : ALL_THEME_KEYS.slice();
+          } else selectedThemes = [...selectedThemes, tKey];
           questionOrder = generateSmartQuestionOrder(selectedThemes);
           currentIndex = getNextUnansweredInOrder();
           resetChallengeGate();
@@ -2847,19 +2973,9 @@
       themeBadge.style.color = meta.badgeColor;
 
       const statusBadge = document.getElementById('question-status-badge');
-      if (st.status === 'correct') {
-        statusBadge.textContent = '⭐ 已答對';
-        statusBadge.style.background = '#dcfce7';
-        statusBadge.style.color = '#15803d';
-      } else if (st.status === 'wrong') {
-        statusBadge.textContent = '💡 已作答';
-        statusBadge.style.background = '#ffedd5';
-        statusBadge.style.color = '#c2410c';
-      } else {
-        statusBadge.textContent = '尚未作答';
-        statusBadge.style.background = '#f1f5f9';
-        statusBadge.style.color = '#64748b';
-      }
+      if (st.status === 'correct') { statusBadge.textContent = '⭐ 已答對'; statusBadge.style.background = '#dcfce7'; statusBadge.style.color = '#15803d'; }
+      else if (st.status === 'wrong') { statusBadge.textContent = '💡 已作答'; statusBadge.style.background = '#ffedd5'; statusBadge.style.color = '#c2410c'; }
+      else { statusBadge.textContent = '尚未作答'; statusBadge.style.background = '#f1f5f9'; statusBadge.style.color = '#64748b'; }
 
       if (!isChallengeStarted && st.status === 'unanswered') {
         gate.classList.remove('hidden');
@@ -2885,13 +3001,8 @@
         let cls = 'option-btn';
         let rightIcon = '';
         if (st.status !== 'unanswered') {
-          if (origIdx === q.answer) {
-            cls += ' opt-correct';
-            rightIcon = '<span>🎉</span>';
-          } else if (st.selectedOption === origIdx) {
-            cls += ' opt-wrong';
-            rightIcon = '<span>💡</span>';
-          }
+          if (origIdx === q.answer) { cls += ' opt-correct'; rightIcon = '<span>🎉</span>'; }
+          else if (st.selectedOption === origIdx) { cls += ' opt-wrong'; rightIcon = '<span>💡</span>'; }
         }
         btn.className = cls;
         btn.disabled = st.status !== 'unanswered';
@@ -2915,7 +3026,7 @@
               <span class="feedback-badge">🎉 答對了！守護成功！</span>
               <p class="feedback-tip">${q.tip}</p>
             </div>
-            ${getTotalRemainingPrizes() > 0 ? `<button type="button" id="btn-reopen-bonus" class="feedback-next-btn" style="background:#f59e0b;">🎁 開啟驚喜開獎</button>` : ''}
+            ${getTotalRemainingPrizes() > 0 ? `<button type="button" id="btn-reopen-bonus" class="feedback-next-btn" style="background:#f59e0b;">🎁 開啟開獎與簽名</button>` : ''}
             <button type="button" id="btn-inline-next" class="feedback-next-btn">下一題 ➡️</button>
           </div>
         `;
@@ -2959,9 +3070,7 @@
         launchConfetti('normal');
         saveProgress();
         renderAll();
-        if (getTotalRemainingPrizes() > 0) {
-          setTimeout(() => openBonusStageModal(true), 420);
-        }
+        if (getTotalRemainingPrizes() > 0) setTimeout(() => openBonusStageModal(true), 420);
       } else {
         st.status = 'wrong';
         playWrongSound();
@@ -2997,9 +3106,7 @@
       if (eventConfig.organizer && eventConfig.organizer.trim()) {
         orgEl.textContent = eventConfig.organizer.trim();
         orgEl.style.display = 'block';
-      } else {
-        orgEl.style.display = 'none';
-      }
+      } else orgEl.style.display = 'none';
     }
 
     function renderAll() {
@@ -3011,9 +3118,17 @@
       updateTimerUI();
     }
 
-    // ==================== 10. Excel / CSV 離線解析與範例檔產生 ====================
+    // ==================== 9. Excel / CSV 匯入與「內嵌手寫簽名圖片 Excel (.xlsx)」匯出 ====================
     function escapeXml(s) {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(',')[1] || '';
+      const bin = atob(base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
     }
 
     function buildStoreZip(filesMap) {
@@ -3064,6 +3179,97 @@
       return new Blob([...parts, ...centralDir, eocd], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     }
 
+    function exportReportWithSignaturesXlsx() {
+      const chronologicalLogs = prizeLogs.slice().reverse();
+      const rows = [
+        ['序號', '中獎時間', '抽中獎品', '領獎者手寫簽名', '作答主題', '抽後剩餘數量']
+      ];
+      if (chronologicalLogs.length === 0) {
+        rows.push(['-', '尚無中獎紀錄', '-', '尚無簽名', '-', '-']);
+      } else {
+        chronologicalLogs.forEach((log, idx) => {
+          rows.push([
+            String(idx + 1),
+            log.time,
+            log.prizeName,
+            log.signature ? '' : '（未簽名）',
+            log.themeName,
+            String(log.remaining)
+          ]);
+        });
+      }
+
+      const colNames = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const sheetRowsXml = rows.map((r, rIdx) => {
+        const rowNum = rIdx + 1;
+        const hasSig = rIdx >= 1 && chronologicalLogs[rIdx - 1] && chronologicalLogs[rIdx - 1].signature;
+        const heightAttr = hasSig ? ' ht="56" customHeight="1"' : ' ht="24" customHeight="1"';
+        const cells = r.map((val, cIdx) => `<c r="${colNames[cIdx]}${rowNum}" t="inlineStr"><is><t>${escapeXml(val)}</t></is></c>`).join('');
+        return `<row r="${rowNum}"${heightAttr}>${cells}</row>`;
+      }).join('');
+
+      const colsXml = '<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="32" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/></cols>';
+
+      const files = {
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
+        '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="領獎與簽名明細" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+        'xl/worksheets/sheet1.xml': `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${colsXml}<sheetData>${sheetRowsXml}</sheetData><drawing r:id="rId1"/></worksheet>`,
+        'xl/worksheets/_rels/sheet1.xml.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'
+      };
+
+      const drawingRels = [];
+      const anchorsXml = [];
+      let imgSeq = 0;
+
+      chronologicalLogs.forEach((log, idx) => {
+        if (!log.signature || !log.signature.startsWith('data:image/')) return;
+        imgSeq++;
+        const rId = `rId${imgSeq}`;
+        const imgFileName = `image${imgSeq}.png`;
+        files[`xl/media/${imgFileName}`] = dataUrlToUint8Array(log.signature);
+        drawingRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`);
+
+        const row0 = idx + 1;
+        anchorsXml.push(`
+          <xdr:twoCellAnchor editAs="oneCell">
+            <xdr:from><xdr:col>3</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>${row0}</xdr:row><xdr:rowOff>25400</xdr:rowOff></xdr:from>
+            <xdr:to><xdr:col>4</xdr:col><xdr:colOff>-38100</xdr:colOff><xdr:row>${row0 + 1}</xdr:row><xdr:rowOff>-25400</xdr:rowOff></xdr:to>
+            <xdr:pic>
+              <xdr:nvPicPr>
+                <xdr:cNvPr id="${imgSeq + 1}" name="Signature_${imgSeq}"/>
+                <xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr>
+              </xdr:nvPicPr>
+              <xdr:blipFill>
+                <a:blip r:embed="${rId}"/>
+                <a:stretch><a:fillRect/></a:stretch>
+              </xdr:blipFill>
+              <xdr:spPr>
+                <a:xfrm><a:off x="0" y="0"/><a:ext cx="1800000" cy="600000"/></a:xfrm>
+                <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+              </xdr:spPr>
+            </xdr:pic>
+            <xdr:clientData/>
+          </xdr:twoCellAnchor>
+        `);
+      });
+
+      files['xl/drawings/_rels/drawing1.xml.rels'] = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${drawingRels.join('')}</Relationships>`;
+      files['xl/drawings/drawing1.xml'] = `<?xml version="1.0" encoding="UTF-8"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${anchorsXml.join('')}</xdr:wsDr>`;
+
+      const blob = buildStoreZip(files);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `領獎與手寫簽名明細_${eventConfig.date || getTodayISO()}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`已匯出 Excel（含 ${imgSeq} 張內嵌手寫簽名圖片）！`, '📥');
+    }
+
     function downloadSampleXlsx() {
       const rows = [
         ['題號', '題目內容', '選項A', '選項B', '選項C', '正確答案', '答題解析（選填）'],
@@ -3083,14 +3289,10 @@
         'xl/worksheets/sheet1.xml': `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`
       };
       const blob = buildStoreZip(files);
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = URL.createObjectURL(blob);
       a.download = '安全守護神_題庫範例檔.xlsx';
-      document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('已下載標準格式 Excel 範例檔 (.xlsx)！', '📄');
     }
 
@@ -3100,22 +3302,14 @@
         try { text = new TextDecoder('big5').decode(buf); } catch (e) {}
       }
       text = text.replace(/^\uFEFF/, '');
-      const lines = text.split(/\r?\n/).filter(l => l.trim());
-      return lines.map(line => {
+      return text.split(/\r?\n/).filter(l => l.trim()).map(line => {
         const res = [];
-        let cur = '';
-        let inQ = false;
+        let cur = '', inQ = false;
         for (let i = 0; i < line.length; i++) {
           const ch = line[i];
-          if (ch === '"') {
-            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
-            else inQ = !inQ;
-          } else if (ch === ',' && !inQ) {
-            res.push(cur.trim());
-            cur = '';
-          } else {
-            cur += ch;
-          }
+          if (ch === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+          else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; }
+          else cur += ch;
         }
         res.push(cur.trim());
         return res;
@@ -3145,12 +3339,10 @@
         const localOffset = dv.getUint32(ptr + 42, true);
         const name = dec.decode(bytes.slice(ptr + 46, ptr + 46 + nameLen));
         ptr += 46 + nameLen + extraLen + commentLen;
-
         const lNameLen = dv.getUint16(localOffset + 26, true);
         const lExtraLen = dv.getUint16(localOffset + 28, true);
         const dataStart = localOffset + 30 + lNameLen + lExtraLen;
-        const rawSlice = bytes.slice(dataStart, dataStart + compSize);
-        entries[name] = { compMethod, rawSlice };
+        entries[name] = { compMethod, rawSlice: bytes.slice(dataStart, dataStart + compSize) };
       }
 
       async function readXmlEntry(entryName) {
@@ -3163,20 +3355,14 @@
           const writer = ds.writable.getWriter();
           writer.write(ent.rawSlice);
           writer.close();
-          const ab = await new Response(ds.readable).arrayBuffer();
-          outBytes = new Uint8Array(ab);
+          outBytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
         }
         return new DOMParser().parseFromString(dec.decode(outBytes), 'application/xml');
       }
 
       const sharedStrings = [];
       const ssDoc = await readXmlEntry('xl/sharedStrings.xml');
-      if (ssDoc) {
-        ssDoc.querySelectorAll('si').forEach(si => {
-          const texts = Array.from(si.querySelectorAll('t')).map(t => t.textContent).join('');
-          sharedStrings.push(texts);
-        });
-      }
+      if (ssDoc) ssDoc.querySelectorAll('si').forEach(si => sharedStrings.push(Array.from(si.querySelectorAll('t')).map(t => t.textContent).join('')));
 
       const sheetName = Object.keys(entries).find(k => /^xl\/worksheets\/sheet1\.xml$/i.test(k)) ||
                         Object.keys(entries).find(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k));
@@ -3215,9 +3401,7 @@
 
     function rowsToQuestions(rows) {
       if (!rows || rows.length === 0) return [];
-      let start = 0;
-      const firstRowStr = (rows[0] || []).join('');
-      if (/題目|選項|答案/.test(firstRowStr)) start = 1;
+      let start = /題目|選項|答案/.test((rows[0] || []).join('')) ? 1 : 0;
       const parsed = [];
       for (let i = start; i < rows.length; i++) {
         const r = rows[i] || [];
@@ -3245,13 +3429,9 @@
       for (const file of Array.from(fileList)) {
         try {
           const buf = await file.arrayBuffer();
-          const lower = file.name.toLowerCase();
-          const rows = lower.endsWith('.csv') ? parseCsvBuffer(buf) : await parseXlsxBuffer(buf);
+          const rows = file.name.toLowerCase().endsWith('.csv') ? parseCsvBuffer(buf) : await parseXlsxBuffer(buf);
           const qs = rowsToQuestions(rows);
-          if (qs.length === 0) {
-            fb.textContent = `❌「${file.name}」未找到有效題目，請確認 B~F 欄格式！`;
-            continue;
-          }
+          if (qs.length === 0) { fb.textContent = `❌「${file.name}」未找到有效題目，請確認 B~F 欄格式！`; continue; }
           const themeName = file.name.replace(/\.(xlsx|xls|csv)$/i, '').trim() || '自訂主題';
           const existingIdx = customThemes.findIndex(c => c.name === themeName);
           const key = existingIdx >= 0 ? customThemes[existingIdx].key : `custom_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
@@ -3311,7 +3491,7 @@
       });
     }
 
-    // ==================== 11. Gemini AI 智慧出題 ====================
+    // ==================== 10. Gemini AI 智慧出題 ====================
     async function generateAiQuizWithGemini() {
       const topic = document.getElementById('input-ai-topic').value.trim();
       const count = Math.min(40, Math.max(1, parseInt(document.getElementById('input-ai-count').value, 10) || 10));
@@ -3378,8 +3558,44 @@
       showToast(`🤖 AI 已生成「${topic}」共 ${generatedQuestions.length} 題！`, '🤖');
     }
 
-    // ==================== 12. 彈窗與事件綁定 ====================
+    // ==================== 11. 彈窗與事件綁定 ====================
     function initEventBindings() {
+      const hostCanvas = document.getElementById('host-sign-canvas');
+      if (hostCanvas) {
+        hostSignCanvasCtx = initSignatureCanvas(hostCanvas, () => { hostSignHasStroke = true; });
+      }
+      document.getElementById('btn-host-sign-clear').addEventListener('click', () => {
+        if (hostSignCanvasCtx && hostCanvas) {
+          hostSignCanvasCtx.clearRect(0, 0, hostCanvas.width, hostCanvas.height);
+          hostSignHasStroke = false;
+        }
+      });
+      document.getElementById('btn-host-sign-save').addEventListener('click', () => {
+        if (!hostSignHasStroke || !hostCanvas) {
+          showToast('請先在白框內手寫簽名再儲存喔！', '✍️');
+          return;
+        }
+        applyReceivedSignature(hostCanvas.toDataURL('image/png'));
+      });
+
+      const phoneModal = document.getElementById('phone-link-modal');
+      document.getElementById('btn-phone-pad').addEventListener('click', () => {
+        initHostPeerServer();
+        phoneModal.classList.add('open');
+      });
+      document.getElementById('btn-close-phone-link').addEventListener('click', () => phoneModal.classList.remove('open'));
+      document.getElementById('btn-copy-sign-url').addEventListener('click', async () => {
+        const val = document.getElementById('input-phone-sign-url').value;
+        try {
+          await navigator.clipboard.writeText(val);
+          showToast('已複製手機簽名板專屬網址！', '📋');
+        } catch (e) {
+          document.getElementById('input-phone-sign-url').select();
+          document.execCommand('copy');
+          showToast('已複製手機簽名板專屬網址！', '📋');
+        }
+      });
+
       const selBonus = document.getElementById('select-bonus-mode');
       BONUS_MODES.forEach(m => {
         const opt = document.createElement('option');
@@ -3426,9 +3642,7 @@
           currentIndex = questionOrder[pos - 1];
           resetChallengeGate();
           renderAll();
-        } else {
-          showToast('已經是第一題囉！', '⬅️');
-        }
+        } else showToast('已經是第一題囉！', '⬅️');
       });
       document.getElementById('btn-next').addEventListener('click', goToNextQuestion);
 
@@ -3517,9 +3731,7 @@
           item.addEventListener('click', () => {
             if (draftThemes.includes(tKey)) {
               if (draftThemes.length > 1) draftThemes = draftThemes.filter(k => k !== tKey);
-            } else {
-              draftThemes.push(tKey);
-            }
+            } else draftThemes.push(tKey);
             item.classList.toggle('checked', draftThemes.includes(tKey));
             item.lastElementChild.textContent = draftThemes.includes(tKey) ? '☑️' : '⬜';
           });
@@ -3598,20 +3810,44 @@
         renderPrizeEditRows();
       });
       document.getElementById('btn-save-prizes').addEventListener('click', () => {
-        prizes = draftPrizes.map((p, idx) => ({
-          id: p.id || `p_${idx}`,
-          name: p.name.trim() || `獎品 ${idx + 1}`,
-          count: Math.max(0, parseInt(p.count, 10) || 0),
-          color: p.color || WHEEL_COLORS[idx % WHEEL_COLORS.length],
-          icon: guessPrizeIcon(p.name)
-        }));
+        prizes = draftPrizes.map((p, idx) => {
+          const cnt = Math.max(0, parseInt(p.count, 10) || 0);
+          return {
+            id: p.id || `p_${idx}`,
+            name: p.name.trim() || `獎品 ${idx + 1}`,
+            count: cnt,
+            initialCount: cnt,
+            color: p.color || WHEEL_COLORS[idx % WHEEL_COLORS.length],
+            icon: guessPrizeIcon(p.name)
+          };
+        });
         saveProgress();
         renderPrizeInventory();
         document.getElementById('prize-settings-modal').classList.remove('open');
-        showToast('已儲存獎品設定並智能更新圖示！', '🎁');
+        showToast('已儲存獎品設定並記錄初始庫存數量！', '🎁');
       });
       document.getElementById('btn-close-prize-settings').addEventListener('click', () => {
         document.getElementById('prize-settings-modal').classList.remove('open');
+      });
+
+      document.getElementById('btn-official-start').addEventListener('click', () => {
+        requestHostPin('活動正式開始（全部重置歸零）', () => {
+          userStates = QUESTIONS.map(() => ({ status: 'unanswered', selectedOption: null, spun: false }));
+          optionOrders = QUESTIONS.map(() => createSingleRandomOptionOrder());
+          prizeLogs = [];
+          prizes = prizes.map(p => ({
+            ...p,
+            count: typeof p.initialCount === 'number' ? p.initialCount : p.count
+          }));
+          usedBonusModes = [];
+          questionOrder = generateSmartQuestionOrder(selectedThemes);
+          currentIndex = getNextUnansweredInOrder();
+          resetChallengeGate();
+          saveProgress();
+          renderAll();
+          launchConfetti('normal');
+          showToast('🎬 活動正式開始！作答、簽名明細與獎品庫存已全部歸零就位！', '🎬');
+        });
       });
 
       document.getElementById('btn-reset-all').addEventListener('click', () => {
@@ -3627,12 +3863,8 @@
         });
       });
 
-      document.querySelectorAll('#pin-keypad .pin-key').forEach(k => {
-        k.addEventListener('click', () => handlePinKey(k.dataset.key));
-      });
-      document.getElementById('btn-close-host-pin').addEventListener('click', () => {
-        document.getElementById('host-pin-modal').classList.remove('open');
-      });
+      document.querySelectorAll('#pin-keypad .pin-key').forEach(k => k.addEventListener('click', () => handlePinKey(k.dataset.key)));
+      document.getElementById('btn-close-host-pin').addEventListener('click', () => document.getElementById('host-pin-modal').classList.remove('open'));
       document.addEventListener('keydown', (e) => {
         if (!document.getElementById('host-pin-modal').classList.contains('open')) return;
         if (/^\d$/.test(e.key)) handlePinKey(e.key);
@@ -3652,10 +3884,7 @@
           cell.className = `map-cell ${st.status === 'correct' ? 'correct' : (st.status === 'wrong' ? 'wrong' : '')} ${idx === currentIndex ? 'current' : ''}`;
           cell.textContent = `${idx + 1}`;
           cell.addEventListener('click', () => {
-            if (st.status !== 'unanswered') {
-              showToast('此題已作答過，按「取消全部答案」後才能重答喔！', '🔒');
-              return;
-            }
+            if (st.status !== 'unanswered') { showToast('此題已作答過，按「取消全部答案」後才能重答喔！', '🔒'); return; }
             currentIndex = idx;
             resetChallengeGate();
             renderAll();
@@ -3669,16 +3898,10 @@
 
       const excelModal = document.getElementById('excel-import-modal');
       const fileInp = document.getElementById('excel-file-input');
-      document.getElementById('btn-import-excel').addEventListener('click', () => {
-        renderExcelCustomList();
-        excelModal.classList.add('open');
-      });
+      document.getElementById('btn-import-excel').addEventListener('click', () => { renderExcelCustomList(); excelModal.classList.add('open'); });
       document.getElementById('btn-close-excel-import').addEventListener('click', () => excelModal.classList.remove('open'));
       document.getElementById('btn-choose-excel-files').addEventListener('click', () => fileInp.click());
-      fileInp.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files.length > 0) handleExcelFilesImport(e.target.files);
-        fileInp.value = '';
-      });
+      fileInp.addEventListener('change', (e) => { if (e.target.files && e.target.files.length > 0) handleExcelFilesImport(e.target.files); fileInp.value = ''; });
       document.getElementById('btn-download-sample-top').addEventListener('click', downloadSampleXlsx);
       document.getElementById('btn-download-sample-modal').addEventListener('click', downloadSampleXlsx);
       document.getElementById('btn-clear-all-custom').addEventListener('click', () => {
@@ -3703,11 +3926,7 @@
         aiModal.classList.add('open');
       });
       document.getElementById('btn-close-ai-quiz').addEventListener('click', () => aiModal.classList.remove('open'));
-      document.querySelectorAll('.ai-chip').forEach(ch => {
-        ch.addEventListener('click', () => {
-          document.getElementById('input-ai-topic').value = ch.dataset.topic;
-        });
-      });
+      document.querySelectorAll('.ai-chip').forEach(ch => ch.addEventListener('click', () => { document.getElementById('input-ai-topic').value = ch.dataset.topic; }));
       document.getElementById('btn-generate-ai-quiz').addEventListener('click', generateAiQuizWithGemini);
 
       const repModal = document.getElementById('report-backup-modal');
@@ -3729,27 +3948,24 @@
         prizeLogs.forEach(l => {
           const row = document.createElement('div');
           row.className = 'report-log-row';
-          row.innerHTML = `<span>${l.prizeIcon || '🎁'} ${l.prizeName}（${l.themeName}）</span><span style="color:#64748b;">${l.time}</span>`;
+          const sigHtml = l.signature
+            ? `<img src="${l.signature}" alt="簽名" class="sig-thumb" />`
+            : `<span style="font-size:11px;color:#94a3b8;">（未簽名）</span>`;
+          row.innerHTML = `
+            <div>
+              <div>${l.prizeIcon || '🎁'} <strong>${l.prizeName}</strong>（${l.themeName}）</div>
+              <div style="font-size:11px;color:#64748b;">${l.time}</div>
+            </div>
+            ${sigHtml}
+          `;
           list.appendChild(row);
         });
       }
-      document.getElementById('btn-report-backup').addEventListener('click', () => {
-        renderReportModal();
-        repModal.classList.add('open');
-      });
+      document.getElementById('btn-report-backup').addEventListener('click', () => { renderReportModal(); repModal.classList.add('open'); });
       document.getElementById('btn-close-report-backup').addEventListener('click', () => repModal.classList.remove('open'));
-      document.getElementById('btn-export-report-csv').addEventListener('click', () => {
-        const lines = [['時間', '主題', '題號', '抽中獎品', '抽後剩餘'].join(',')];
-        prizeLogs.forEach(l => lines.push([l.time, l.themeName, l.qId, l.prizeName, l.remaining].map(v => `"${v}"`).join(',')));
-        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `中獎明細_${eventConfig.date}.csv`;
-        a.click();
-        showToast('已匯出 CSV 中獎明細！', '📄');
-      });
+      document.getElementById('btn-export-report-xlsx').addEventListener('click', exportReportWithSignaturesXlsx);
       document.getElementById('btn-clear-prize-logs').addEventListener('click', () => {
-        requestHostPin('清除中獎明細紀錄', () => {
+        requestHostPin('清除中獎與簽名明細紀錄', () => {
           prizeLogs = [];
           saveProgress();
           renderReportModal();
@@ -3792,10 +4008,16 @@
       });
     }
 
-    // ==================== 啟動應用程式 ====================
-    loadProgress();
-    initEventBindings();
-    renderAll();
+    // ==================== 啟動入口（自動判斷筆電主畫面 或 手機簽名板模式） ====================
+    const urlParams = new URLSearchParams(window.location.search);
+    const signRoomParam = urlParams.get('sign');
+    if (signRoomParam) {
+      startMobileClientMode(signRoomParam);
+    } else {
+      loadProgress();
+      initEventBindings();
+      renderAll();
+    }
   </script>
 </body>
 </html>
