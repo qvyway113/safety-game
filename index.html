@@ -1002,8 +1002,10 @@
       padding: 6px 10px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: 12px; font-weight: 800;
     }
     .sig-thumb {
-      height: 34px;
-      max-width: 110px;
+      height: auto;
+      max-height: 46px;
+      width: auto;
+      max-width: 140px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
@@ -1271,7 +1273,7 @@
         </div>
         <div id="host-sign-received-preview" style="display:none;margin-top:6px;padding:6px;background:#fff;border:2px solid #10b981;border-radius:12px;">
           <div style="font-size:13px;font-weight:900;color:#059669;margin-bottom:4px;">✅ 已成功收到領獎人簽名！</div>
-          <img id="host-sign-preview-img" alt="領獎人簽名" style="max-height:74px;max-width:260px;object-fit:contain;" />
+          <img id="host-sign-preview-img" alt="領獎人簽名" style="height:auto;max-height:84px;width:auto;max-width:280px;object-fit:contain;" />
         </div>
         <div id="host-local-sign-area">
           <div class="sign-canvas-wrap">
@@ -3366,12 +3368,12 @@
       const sheetRowsXml = rows.map((r, rIdx) => {
         const rowNum = rIdx + 1;
         const hasSig = rIdx >= 1 && chronologicalLogs[rIdx - 1] && chronologicalLogs[rIdx - 1].signature;
-        const heightAttr = hasSig ? ' ht="56" customHeight="1"' : ' ht="24" customHeight="1"';
+        const heightAttr = hasSig ? ' ht="68" customHeight="1"' : ' ht="24" customHeight="1"';
         const cells = r.map((val, cIdx) => `<c r="${colNames[cIdx]}${rowNum}" t="inlineStr"><is><t>${escapeXml(val)}</t></is></c>`).join('');
         return `<row r="${rowNum}"${heightAttr}>${cells}</row>`;
       }).join('');
 
-      const colsXml = '<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="32" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/></cols>';
+      const colsXml = '<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="38" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/></cols>';
 
       const files = {
         '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
@@ -3397,8 +3399,8 @@
         const row0 = idx + 1;
         anchorsXml.push(`
           <xdr:twoCellAnchor editAs="oneCell">
-            <xdr:from><xdr:col>3</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>${row0}</xdr:row><xdr:rowOff>25400</xdr:rowOff></xdr:from>
-            <xdr:to><xdr:col>4</xdr:col><xdr:colOff>-38100</xdr:colOff><xdr:row>${row0 + 1}</xdr:row><xdr:rowOff>-25400</xdr:rowOff></xdr:to>
+            <xdr:from><xdr:col>3</xdr:col><xdr:colOff>50000</xdr:colOff><xdr:row>${row0}</xdr:row><xdr:rowOff>35000</xdr:rowOff></xdr:from>
+            <xdr:to><xdr:col>4</xdr:col><xdr:colOff>-50000</xdr:colOff><xdr:row>${row0 + 1}</xdr:row><xdr:rowOff>-35000</xdr:rowOff></xdr:to>
             <xdr:pic>
               <xdr:nvPicPr>
                 <xdr:cNvPr id="${imgSeq + 1}" name="Signature_${imgSeq}"/>
@@ -3409,7 +3411,7 @@
                 <a:stretch><a:fillRect/></a:stretch>
               </xdr:blipFill>
               <xdr:spPr>
-                <a:xfrm><a:off x="0" y="0"/><a:ext cx="1800000" cy="600000"/></a:xfrm>
+                <a:xfrm><a:off x="0" y="0"/><a:ext cx="2100000" cy="740000"/></a:xfrm>
                 <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
               </xdr:spPr>
             </xdr:pic>
@@ -4120,7 +4122,7 @@
               <div>${l.prizeIcon || '🎁'} <strong>${l.prizeName}</strong>（${l.themeName}）</div>
               <div style="font-size:11px;color:#64748b;">${l.time}</div>
             </div>
-            ${sigHtml}
+            <div style="flex-shrink:0;">${sigHtml}</div>
           `;
           list.appendChild(row);
         });
