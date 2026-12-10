@@ -2537,6 +2537,27 @@
       return ctx;
     }
 
+    function exportNormalizedSignatureDataUrl(srcCanvas) {
+      const targetW = 420;
+      const targetH = 180;
+      const out = document.createElement('canvas');
+      out.width = targetW;
+      out.height = targetH;
+      const octx = out.getContext('2d');
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, targetW, targetH);
+
+      const sw = srcCanvas.width || 360;
+      const sh = srcCanvas.height || 180;
+      const scale = Math.min((targetW - 24) / sw, (targetH - 16) / sh);
+      const dw = sw * scale;
+      const dh = sh * scale;
+      const dx = (targetW - dw) / 2;
+      const dy = (targetH - dh) / 2;
+      octx.drawImage(srcCanvas, 0, 0, sw, sh, dx, dy, dw, dh);
+      return out.toDataURL('image/png');
+    }
+
     // ==================== 📱 手機端專屬全螢幕手寫簽名模式（安全雙通道同步，零報錯） ====================
     function startMobileClientMode(targetRoomId) {
       document.getElementById('desktop-app-shell').style.display = 'none';
@@ -2671,7 +2692,7 @@
           showToast('請先在白色框內簽名再送出喔！', '✍️');
           return;
         }
-        const dataUrl = canvas.toDataURL('image/png');
+        const dataUrl = exportNormalizedSignatureDataUrl(canvas);
         let sent = false;
         try {
           if (mobBroadcast) {
@@ -3375,6 +3396,18 @@
       return arr;
     }
 
+    function getPngDimensions(bytes) {
+      try {
+        if (bytes && bytes.length >= 24 && bytes[0] === 0x89 && bytes[1] === 0x50) {
+          const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const w = dv.getUint32(16, false);
+          const h = dv.getUint32(20, false);
+          if (w > 0 && h > 0) return { width: w, height: h };
+        }
+      } catch (e) {}
+      return { width: 420, height: 180 };
+    }
+
     function buildStoreZip(filesMap) {
       const enc = new TextEncoder();
       const entries = Object.entries(filesMap).map(([name, content]) => ({
@@ -3447,12 +3480,12 @@
       const sheetRowsXml = rows.map((r, rIdx) => {
         const rowNum = rIdx + 1;
         const hasSig = rIdx >= 1 && chronologicalLogs[rIdx - 1] && chronologicalLogs[rIdx - 1].signature;
-        const heightAttr = hasSig ? ' ht="68" customHeight="1"' : ' ht="24" customHeight="1"';
+        const heightAttr = hasSig ? ' ht="84" customHeight="1"' : ' ht="24" customHeight="1"';
         const cells = r.map((val, cIdx) => `<c r="${colNames[cIdx]}${rowNum}" t="inlineStr"><is><t>${escapeXml(val)}</t></is></c>`).join('');
         return `<row r="${rowNum}"${heightAttr}>${cells}</row>`;
       }).join('');
 
-      const colsXml = '<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="38" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/></cols>';
+      const colsXml = '<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="34" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/></cols>';
 
       const files = {
         '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
@@ -3472,14 +3505,18 @@
         imgSeq++;
         const rId = `rId${imgSeq}`;
         const imgFileName = `image${imgSeq}.png`;
-        files[`xl/media/${imgFileName}`] = dataUrlToUint8Array(log.signature);
+        const pngBytes = dataUrlToUint8Array(log.signature);
+        const dim = getPngDimensions(pngBytes);
+        const targetHeightEmu = 920000;
+        const targetWidthEmu = Math.min(2050000, Math.round(targetHeightEmu * (dim.width / dim.height)));
+        files[`xl/media/${imgFileName}`] = pngBytes;
         drawingRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`);
 
         const row0 = idx + 1;
         anchorsXml.push(`
-          <xdr:twoCellAnchor editAs="oneCell">
-            <xdr:from><xdr:col>3</xdr:col><xdr:colOff>50000</xdr:colOff><xdr:row>${row0}</xdr:row><xdr:rowOff>35000</xdr:rowOff></xdr:from>
-            <xdr:to><xdr:col>4</xdr:col><xdr:colOff>-50000</xdr:colOff><xdr:row>${row0 + 1}</xdr:row><xdr:rowOff>-35000</xdr:rowOff></xdr:to>
+          <xdr:oneCellAnchor>
+            <xdr:from><xdr:col>3</xdr:col><xdr:colOff>60000</xdr:colOff><xdr:row>${row0}</xdr:row><xdr:rowOff>65000</xdr:rowOff></xdr:from>
+            <xdr:ext cx="${targetWidthEmu}" cy="${targetHeightEmu}"/>
             <xdr:pic>
               <xdr:nvPicPr>
                 <xdr:cNvPr id="${imgSeq + 1}" name="Signature_${imgSeq}"/>
@@ -3490,12 +3527,12 @@
                 <a:stretch><a:fillRect/></a:stretch>
               </xdr:blipFill>
               <xdr:spPr>
-                <a:xfrm><a:off x="0" y="0"/><a:ext cx="2100000" cy="740000"/></a:xfrm>
+                <a:xfrm><a:off x="0" y="0"/><a:ext cx="${targetWidthEmu}" cy="${targetHeightEmu}"/></a:xfrm>
                 <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
               </xdr:spPr>
             </xdr:pic>
             <xdr:clientData/>
-          </xdr:twoCellAnchor>
+          </xdr:oneCellAnchor>
         `);
       });
 
@@ -3819,7 +3856,7 @@
           showToast('請先在白框內手寫簽名再儲存喔！', '✍️');
           return;
         }
-        applyReceivedSignature(hostCanvas.toDataURL('image/png'));
+        applyReceivedSignature(exportNormalizedSignatureDataUrl(hostCanvas));
       });
 
       const phoneModal = document.getElementById('phone-link-modal');
