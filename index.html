@@ -1049,7 +1049,7 @@
       <div style="font-size:18px;font-weight:900;">📱 無線手寫簽名板</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:3px;">
         <span id="mob-conn-status" style="font-size:12.5px;font-weight:700;opacity:0.95;">
-          ⏳ 正在建立雲端即時連線...
+          ⏳ 正在建立雙通道即時連線...
         </span>
         <button id="btn-mob-reconnect" type="button" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.6);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">
           🔄 重連
@@ -2250,69 +2250,21 @@
       confettiAnimId = requestAnimationFrame(step);
     }
 
-    // ==================== 5. 🛡️ 主持人密碼鎖（1111） ====================
-    let pinBuffer = '';
-    let pinCallback = null;
-
-    function updatePinUI(state = 'normal') {
-      const dots = document.querySelectorAll('#pin-dots .pin-dot');
-      dots.forEach((d, i) => {
-        d.className = 'pin-dot';
-        if (state === 'error') { d.classList.add('error'); d.textContent = pinBuffer[i] ? '●' : ''; }
-        else if (state === 'success') { d.classList.add('success'); d.textContent = '✓'; }
-        else if (i < pinBuffer.length) { d.classList.add('filled'); d.textContent = '●'; }
-        else d.textContent = '';
-      });
-    }
-
-    function requestHostPin(title, onSuccess) {
-      pinBuffer = '';
-      pinCallback = onSuccess;
-      document.getElementById('host-pin-title').textContent = `輸入密碼以「${title}」`;
-      document.getElementById('host-pin-error').textContent = '';
-      updatePinUI('normal');
-      document.getElementById('host-pin-modal').classList.add('open');
-    }
-
-    function handlePinKey(key) {
-      const modal = document.getElementById('host-pin-modal');
-      if (!modal.classList.contains('open')) return;
-      if (key === 'clear') { pinBuffer = ''; updatePinUI(); return; }
-      if (key === 'back') { pinBuffer = pinBuffer.slice(0, -1); updatePinUI(); return; }
-      if (!/^\d$/.test(key) || pinBuffer.length >= 4) return;
-      pinBuffer += key;
-      playTone([650 + pinBuffer.length * 50], 'sine', 0.04, 0.08);
-      updatePinUI();
-      if (pinBuffer.length === 4) {
-        if (pinBuffer === HOST_PIN) {
-          updatePinUI('success');
-          playCorrectSound();
-          const cb = pinCallback;
-          setTimeout(() => {
-            modal.classList.remove('open');
-            if (typeof cb === 'function') cb();
-          }, 180);
-        } else {
-          updatePinUI('error');
-          playWrongSound();
-          document.getElementById('host-pin-error').textContent = '❌ 密碼錯誤，請重新輸入！';
-          setTimeout(() => { pinBuffer = ''; updatePinUI(); }, 450);
-        }
-      }
-    }
-
-    // ==================== 6. 💻 筆電主機 ＋ 📱 手機無線手寫簽名板（多節點並聯競速＋自動心跳確認） ====================
+    // ==================== 6. 💻 筆電主機 ＋ 📱 手機無線手寫簽名板（三層備援：MQTT + HTTPS 443 中繼 + 本機通道） ====================
     const MQTT_BROKERS = [
       'wss://broker.emqx.io:8084/mqtt',
-      'wss://broker.hivemq.com:8884/mqtt'
+      'wss://broker.hivemq.com:8884/mqtt',
+      'wss://test.mosquitto.org:8081/mqtt'
     ];
     let hostMqttClients = [];
     let hostBroadcastChannel = null;
+    let hostNtfyController = null;
     let hostPhoneConnected = false;
     let hostRoomId = '';
     let activePendingPrize = null;
     let hostSignCanvasCtx = null;
     let hostSignHasStroke = false;
+    const processedMsgIds = new Set();
 
     function getOrCreateHostRoomId() {
       if (hostRoomId) return hostRoomId;
@@ -2327,7 +2279,7 @@
 
     function getPhoneSignUrl() {
       const base = window.location.href.split('?')[0].split('#')[0];
-      return `${base}?sign=${encodeURIComponent(getOrCreateHostRoomId())}`;
+      return `${base}?sign=${encodeURIComponent(getOrCreateHostRoomId())}&v=${Date.now().toString(36)}`;
     }
 
     function updatePhonePadStatusUI(connected, labelText) {
@@ -2367,19 +2319,31 @@
 
     function publishToPhone(payloadObj) {
       const room = getOrCreateHostRoomId();
-      const raw = JSON.stringify(payloadObj);
+      const msgWithId = { ...payloadObj, msgId: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
+      const raw = JSON.stringify(msgWithId);
       try {
-        if (hostBroadcastChannel) hostBroadcastChannel.postMessage(payloadObj);
+        if (hostBroadcastChannel) hostBroadcastChannel.postMessage(msgWithId);
       } catch (e) {}
       hostMqttClients.forEach(c => {
         try {
           if (c && c.connected) c.publish(`cht_safety_game/${room}/to_phone`, raw, { qos: 1 });
         } catch (e) {}
       });
+      // 同步走標準 HTTPS 443 中繼通道（完全不受任何 Wi-Fi / 企業防火牆連接埠阻擋）
+      try {
+        fetch(`https://ntfy.sh/${encodeURIComponent(room + '_to_phone')}`, {
+          method: 'POST',
+          body: raw
+        }).catch(() => {});
+      } catch (e) {}
     }
 
     function handleIncomingPhoneMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
+      if (msg.msgId) {
+        if (processedMsgIds.has(msg.msgId)) return;
+        processedMsgIds.add(msg.msgId);
+      }
       if (msg.type === 'PHONE_HELLO') {
         const wasConnected = hostPhoneConnected;
         updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
@@ -2392,6 +2356,43 @@
         updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
         applyReceivedSignature(msg.dataUrl);
       }
+    }
+
+    function startHostHttpRelayListener(room) {
+      if (hostNtfyController) return;
+      hostNtfyController = new AbortController();
+      const topicUrl = `https://ntfy.sh/${encodeURIComponent(room + '_from_phone')}/json`;
+      (async () => {
+        while (!hostNtfyController.signal.aborted) {
+          try {
+            const resp = await fetch(topicUrl, { signal: hostNtfyController.signal });
+            if (!resp.ok || !resp.body) throw new Error('HTTP relay error');
+            updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 雙通道已就緒！請用手機掃描 QR Code');
+            const reader = resp.body.getReader();
+            const dec = new TextDecoder();
+            let buf = '';
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buf += dec.decode(value, { stream: true });
+              const lines = buf.split('\n');
+              buf = lines.pop() || '';
+              for (const line of lines) {
+                if (!line.trim()) continue;
+                try {
+                  const envelope = JSON.parse(line);
+                  if (envelope && envelope.event === 'message' && envelope.message) {
+                    const inner = JSON.parse(envelope.message);
+                    handleIncomingPhoneMessage(inner);
+                  }
+                } catch (e) {}
+              }
+            }
+          } catch (e) {
+            await new Promise(r => setTimeout(r, 2500));
+          }
+        }
+      })();
     }
 
     function initHostMqttServer() {
@@ -2419,16 +2420,15 @@
         } catch (e) {}
       }
 
+      startHostHttpRelayListener(room);
+
       const anyConnected = hostMqttClients.some(c => c && c.connected);
       if (anyConnected) {
-        updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 通道已就緒！請用手機掃描 QR Code');
+        updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 雙通道已就緒！請用手機掃描 QR Code');
         return;
       }
 
-      if (typeof mqtt === 'undefined') {
-        updatePhonePadStatusUI(false, '⚠️ 離線環境：請直接於下方本機手寫簽名板簽名');
-        return;
-      }
+      if (typeof mqtt === 'undefined') return;
 
       hostMqttClients.forEach(c => { try { c.end(true); } catch (e) {} });
       hostMqttClients = [];
@@ -2444,7 +2444,7 @@
           client.on('connect', () => {
             try {
               client.subscribe(`cht_safety_game/${room}/from_phone`, { qos: 1 });
-              updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 雲端通道已就緒！請用手機掃描 QR Code');
+              updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 雙通道已就緒！請用手機掃描 QR Code');
             } catch (e) {}
           });
           client.on('message', (_topic, payload) => {
@@ -2470,34 +2470,43 @@
         const rect = canvasEl.getBoundingClientRect();
         const scaleX = canvasEl.width / rect.width;
         const scaleY = canvasEl.height / rect.height;
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+        const clientX = e.touches && e.touches.length > 0 ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches && e.touches.length > 0 ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
       }
 
-      function start(e) {
-        e.preventDefault();
+      function startDraw(e) {
+        if (e.cancelable) e.preventDefault();
         drawing = true;
         const p = getPos(e);
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
-        if (onDrawStart) onDrawStart();
+        if (typeof onDrawStart === 'function') onDrawStart();
       }
-      function move(e) {
+
+      function moveDraw(e) {
         if (!drawing) return;
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
         const p = getPos(e);
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
       }
-      function end() { drawing = false; }
 
-      canvasEl.addEventListener('mousedown', start);
-      canvasEl.addEventListener('mousemove', move);
-      window.addEventListener('mouseup', end);
-      canvasEl.addEventListener('touchstart', start, { passive: false });
-      canvasEl.addEventListener('touchmove', move, { passive: false });
-      canvasEl.addEventListener('touchend', end);
+      function endDraw() {
+        drawing = false;
+      }
+
+      canvasEl.addEventListener('mousedown', startDraw);
+      canvasEl.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+
+      canvasEl.addEventListener('touchstart', startDraw, { passive: false });
+      canvasEl.addEventListener('touchmove', moveDraw, { passive: false });
+      canvasEl.addEventListener('touchend', endDraw);
+
       return ctx;
     }
 
@@ -2511,18 +2520,92 @@
       octx.fillStyle = '#ffffff';
       octx.fillRect(0, 0, targetW, targetH);
 
-      const sw = srcCanvas.width || 360;
-      const sh = srcCanvas.height || 180;
-      const scale = Math.min((targetW - 24) / sw, (targetH - 16) / sh);
+      const sw = srcCanvas.width || targetW;
+      const sh = srcCanvas.height || targetH;
+      const scale = Math.min((targetW - 24) / sw, (targetH - 20) / sh);
       const dw = sw * scale;
       const dh = sh * scale;
       const dx = (targetW - dw) / 2;
       const dy = (targetH - dh) / 2;
-      octx.drawImage(srcCanvas, 0, 0, sw, sh, dx, dy, dw, dh);
+      octx.drawImage(srcCanvas, dx, dy, dw, dh);
       return out.toDataURL('image/png');
     }
 
-    // ==================== 📱 手機端專屬全螢幕手寫簽名模式（安全雙通道同步，零報錯） ====================
+    let pinBuffer = '';
+    let pinSuccessCallback = null;
+
+    function updatePinDots(state = 'normal') {
+      const dots = document.querySelectorAll('#pin-dots .pin-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('filled', 'error', 'success');
+        if (state === 'error') {
+          dot.classList.add('error');
+          dot.textContent = pinBuffer[idx] ? '●' : '';
+        } else if (state === 'success') {
+          dot.classList.add('success');
+          dot.textContent = '✓';
+        } else if (idx < pinBuffer.length) {
+          dot.classList.add('filled');
+          dot.textContent = '●';
+        } else {
+          dot.textContent = '';
+        }
+      });
+    }
+
+    function requestHostPin(titleText, onSuccess) {
+      pinBuffer = '';
+      pinSuccessCallback = onSuccess;
+      document.getElementById('host-pin-title').textContent = titleText;
+      document.getElementById('host-pin-error').textContent = '';
+      updatePinDots('normal');
+      document.getElementById('host-pin-modal').classList.add('open');
+    }
+
+    function handlePinKey(key) {
+      const modal = document.getElementById('host-pin-modal');
+      if (!modal || !modal.classList.contains('open')) return;
+      const errEl = document.getElementById('host-pin-error');
+      if (key === 'clear') {
+        pinBuffer = '';
+        errEl.textContent = '';
+        updatePinDots('normal');
+        return;
+      }
+      if (key === 'back') {
+        pinBuffer = pinBuffer.slice(0, -1);
+        errEl.textContent = '';
+        updatePinDots('normal');
+        return;
+      }
+      if (!/^\d$/.test(key) || pinBuffer.length >= 4) return;
+      pinBuffer += key;
+      errEl.textContent = '';
+      updatePinDots('normal');
+
+      if (pinBuffer.length === 4) {
+        if (pinBuffer === HOST_PIN) {
+          const cb = pinSuccessCallback;
+          updatePinDots('success');
+          setTimeout(() => {
+            modal.classList.remove('open');
+            pinBuffer = '';
+            pinSuccessCallback = null;
+            if (typeof cb === 'function') cb();
+          }, 160);
+        } else {
+          errEl.textContent = '❌ 密碼錯誤，請重新輸入！';
+          updatePinDots('error');
+          playWrongSound();
+          setTimeout(() => {
+            pinBuffer = '';
+            updatePinDots('normal');
+          }, 450);
+        }
+      }
+    }
+
+    // ==================== 📱 手機端專屬全螢幕手寫簽名模式（三層通道並行：MQTT + HTTPS 443 中繼 + 本機通道） ====================
     function startMobileClientMode(targetRoomId) {
       document.getElementById('desktop-app-shell').style.display = 'none';
       const mobScreen = document.getElementById('mobile-sign-screen');
@@ -2554,8 +2637,10 @@
       const prizeTitleEl = document.getElementById('mob-prize-title');
       let mobClients = [];
       let mobBroadcast = null;
+      let mobNtfyController = null;
       let hostVerified = false;
       let helloTimer = null;
+      const mobSeenIds = new Set();
       const toPhoneTopic = `cht_safety_game/${targetRoomId}/to_phone`;
       const fromPhoneTopic = `cht_safety_game/${targetRoomId}/from_phone`;
 
@@ -2568,16 +2653,41 @@
         try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
       }
 
-      function sendHelloToHost() {
-        const raw = JSON.stringify({ type: 'PHONE_HELLO' });
-        try { if (mobBroadcast) mobBroadcast.postMessage({ type: 'PHONE_HELLO' }); } catch (e) {}
+      function publishToHostAllChannels(payloadObj) {
+        const msgWithId = { ...payloadObj, msgId: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
+        const raw = JSON.stringify(msgWithId);
+        let anySent = false;
+        try {
+          if (mobBroadcast) {
+            mobBroadcast.postMessage(msgWithId);
+            anySent = true;
+          }
+        } catch (e) {}
         mobClients.forEach(c => {
-          try { if (c && c.connected) c.publish(fromPhoneTopic, raw, { qos: 1 }); } catch (e) {}
+          try {
+            if (c && c.connected) {
+              c.publish(fromPhoneTopic, raw, { qos: 1 });
+              anySent = true;
+            }
+          } catch (e) {}
         });
+        const httpPromise = fetch(`https://ntfy.sh/${encodeURIComponent(targetRoomId + '_from_phone')}`, {
+          method: 'POST',
+          body: raw
+        }).then(r => r.ok).catch(() => false);
+        return { anySent, httpPromise };
+      }
+
+      function sendHelloToHost() {
+        publishToHostAllChannels({ type: 'PHONE_HELLO' });
       }
 
       function handleHostMessage(msg) {
         if (!msg || typeof msg !== 'object') return;
+        if (msg.msgId) {
+          if (mobSeenIds.has(msg.msgId)) return;
+          mobSeenIds.add(msg.msgId);
+        }
         if (msg.type === 'REQUEST_SIGN') {
           hostVerified = true;
           statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
@@ -2591,9 +2701,49 @@
         }
       }
 
+      function startMobileHttpRelayListener() {
+        if (mobNtfyController) mobNtfyController.abort();
+        mobNtfyController = new AbortController();
+        const topicUrl = `https://ntfy.sh/${encodeURIComponent(targetRoomId + '_to_phone')}/json`;
+        (async () => {
+          while (!mobNtfyController.signal.aborted) {
+            try {
+              const resp = await fetch(topicUrl, { signal: mobNtfyController.signal });
+              if (!resp.ok || !resp.body) throw new Error('HTTP relay error');
+              if (!hostVerified) {
+                statusEl.textContent = '🟢 雲端通道已連通！正在同步筆電...';
+              }
+              sendHelloToHost();
+              const reader = resp.body.getReader();
+              const dec = new TextDecoder();
+              let buf = '';
+              while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buf += dec.decode(value, { stream: true });
+                const lines = buf.split('\n');
+                buf = lines.pop() || '';
+                for (const line of lines) {
+                  if (!line.trim()) continue;
+                  try {
+                    const envelope = JSON.parse(line);
+                    if (envelope && envelope.event === 'message' && envelope.message) {
+                      const inner = JSON.parse(envelope.message);
+                      handleHostMessage(inner);
+                    }
+                  } catch (e) {}
+                }
+              }
+            } catch (e) {
+              await new Promise(r => setTimeout(r, 2500));
+            }
+          }
+        })();
+      }
+
       function initMobileConnections() {
         hostVerified = false;
-        statusEl.textContent = '⏳ 正在建立雲端即時連線...';
+        statusEl.textContent = '⏳ 正在建立雙通道即時連線...';
 
         if (!mobBroadcast && typeof BroadcastChannel !== 'undefined') {
           try {
@@ -2601,6 +2751,8 @@
             mobBroadcast.onmessage = (ev) => handleHostMessage(ev.data);
           } catch (e) {}
         }
+
+        startMobileHttpRelayListener();
 
         mobClients.forEach(c => { try { c.end(true); } catch (e) {} });
         mobClients = [];
@@ -2666,34 +2818,21 @@
         placeholder.style.display = 'flex';
       });
 
-      document.getElementById('btn-mob-submit').addEventListener('click', () => {
+      document.getElementById('btn-mob-submit').addEventListener('click', async () => {
         if (!hasDrawn) {
           showToast('請先在白色框內簽名再送出喔！', '✍️');
           return;
         }
         const dataUrl = exportNormalizedSignatureDataUrl(canvas);
-        const raw = JSON.stringify({ type: 'SUBMIT_SIGN', dataUrl });
-        let sent = false;
-        try {
-          if (mobBroadcast) {
-            mobBroadcast.postMessage({ type: 'SUBMIT_SIGN', dataUrl });
-            sent = true;
-          }
-        } catch (e) {}
-        mobClients.forEach(c => {
-          try {
-            if (c && c.connected) {
-              c.publish(fromPhoneTopic, raw, { qos: 1 });
-              sent = true;
-            }
-          } catch (e) {}
-        });
+        const { anySent, httpPromise } = publishToHostAllChannels({ type: 'SUBMIT_SIGN', dataUrl });
+        const httpOk = await httpPromise;
 
-        if (!sent) {
+        if (!anySent && !httpOk) {
           initMobileConnections();
-          showToast('連線中斷，已自動為您重連，請再按一次送出！', '🔄');
+          showToast('網路不穩，已自動為您重連，請再按一次送出！', '🔄');
           return;
         }
+        statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
         showToast('✅ 簽名已成功傳送至筆電！', '🎉');
         prizeTitleEl.textContent = '✅ 已送出簽名！等待下一位得獎者...';
         const ctx = canvas.getContext('2d');
