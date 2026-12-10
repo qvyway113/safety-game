@@ -1141,21 +1141,21 @@
         </div>
 
         <!-- 右上角中華電信 ESG Logo ＋ 主辦單位 -->
-        <div class="logo-box">
-          <svg width="164" height="54" viewBox="0 0 240 82" fill="none" aria-label="ESG 中華電信 Chunghwa Telecom">
-            <!-- E（中華藍 + 向右綠葉） -->
-            <path d="M52 6 H80 C83 6 85 8 85 11 C85 14 83 16 80 16 H57 C55.5 16 54.5 17 54.5 18.5 V35.5 C54.5 37 55.5 38 57 38 H82 C85 38 87 40 87 43 C87 46 85 48 82 48 H52 C46.5 48 42 43.5 42 38 V16 C42 10.5 46.5 6 52 6 Z" fill="#0068B7"/>
-            <path d="M62 27 C67 21 76 21 82 24 C77 30 69 31 62 27 Z" fill="#6BA539"/>
-            <path d="M62 27 L75 24.5" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
-            <!-- S（草綠流線） -->
-            <path d="M132 6 H112 C102 6 95 12 95 19.5 C95 26 101 30 111 31 L121 32 C125 32.5 127 34 127 36.5 C127 39 124 40.5 119 40.5 H96 C93 40.5 91 42.5 91 45 C91 47.5 93 49.5 96 49.5 H120 C131 49.5 138 43.5 138 35.5 C138 28.5 132 24.5 121 23.5 L111 22.5 C107 22 105 20.5 105 18.5 C105 16 108 14.5 113 14.5 H131 C134.5 14.5 138 11 139 6 C136.5 6 134 6 132 6 Z" fill="#6BA539"/>
-            <!-- G（活力橘） -->
-            <path d="M188 6 H168 C155 6 146 15 146 27.5 C146 40 155 49 168 49 H177 C189 49 197 41 197 29.5 V25 C197 22.5 195 20.5 192.5 20.5 H174 C171.5 20.5 169.5 22.5 169.5 25 C169.5 27.5 171.5 29.5 174 29.5 H186.5 V31 C186.5 36.5 182.5 40 176.5 40 H168.5 C160.5 40 156 34.8 156 27.5 C156 20.2 160.5 15 168.5 15 H187 C191 15 194.5 11.5 195.5 6 C193 6 190.5 6 188 6 Z" fill="#E88B1A"/>
-            <!-- 中華電信 標準字 -->
-            <text x="120" y="67.5" text-anchor="middle" font-size="16" font-weight="900" letter-spacing="3.5" fill="#111827">中華電信</text>
-            <!-- Chunghwa Telecom 英文標準字 -->
-            <text x="120" y="79" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="0.5" fill="#1F2937">Chunghwa Telecom</text>
-          </svg>
+        <div class="logo-box" id="header-logo-box" title="點擊可直接從電腦選擇 _logo1.jpg 官方圖檔">
+          <img
+            id="header-logo-img"
+            src="_logo1.jpg"
+            alt="ESG 中華電信 Chunghwa Telecom"
+            style="height:56px;width:auto;max-width:190px;object-fit:contain;display:block;cursor:pointer;"
+            onerror="this.style.display='none';document.getElementById('logo-pick-prompt').style.display='flex';"
+          />
+          <button
+            id="logo-pick-prompt"
+            type="button"
+            style="display:none;align-items:center;justify-content:center;gap:4px;height:52px;padding:0 10px;border:1.5px dashed #94a3b8;border-radius:10px;color:#0369a1;font-size:12px;font-weight:900;background:#f8fafc;cursor:pointer;"
+          >
+            🖼️ 點此載入 _logo1.jpg
+          </button>
           <div id="header-organizer-text">高雄營運處第一企業客戶科 v.s 第二企業客戶科</div>
         </div>
       </div>
@@ -1355,6 +1355,10 @@
       <div class="setup-field">
         <label class="setup-label" for="input-event-organizer">🏢 主辦單位（顯示於右上角 Logo 下方）</label>
         <input id="input-event-organizer" type="text" maxlength="50" class="setup-input" />
+      </div>
+      <div class="setup-field">
+        <label class="setup-label" for="input-logo-file">🖼️ 右上角官方 Logo 圖檔（預設讀取同資料夾的 <code>_logo1.jpg</code>，亦可在此直接選檔套用）</label>
+        <input id="input-logo-file" type="file" accept="image/*" class="setup-input" style="padding:6px 10px;font-size:12.5px;" />
       </div>
       <div class="setup-field">
         <label class="setup-label">⏱️ 每題作答倒數秒數</label>
@@ -1905,7 +1909,8 @@
     let eventConfig = {
       title: '小小安全守護神',
       date: getTodayISO(),
-      organizer: '高雄營運處第一企業客戶科 v.s 第二企業客戶科'
+      organizer: '高雄營運處第一企業客戶科 v.s 第二企業客戶科',
+      logoDataUrl: ''
     };
 
     let currentBonusModeIndex = 0;
@@ -2068,7 +2073,8 @@
             eventConfig = {
               title: data.eventConfig.title || '小小安全守護神',
               date: data.eventConfig.date || getTodayISO(),
-              organizer: typeof data.eventConfig.organizer === 'string' ? data.eventConfig.organizer : '高雄營運處第一企業客戶科 v.s 第二企業客戶科'
+              organizer: typeof data.eventConfig.organizer === 'string' ? data.eventConfig.organizer : '高雄營運處第一企業客戶科 v.s 第二企業客戶科',
+              logoDataUrl: typeof data.eventConfig.logoDataUrl === 'string' ? data.eventConfig.logoDataUrl : ''
             };
           }
         } else {
@@ -3531,6 +3537,13 @@
       const titleEl = document.getElementById('header-main-title');
       const dateEl = document.getElementById('header-date-badge');
       const orgEl = document.getElementById('header-organizer-text');
+      const logoImg = document.getElementById('header-logo-img');
+      const logoPrompt = document.getElementById('logo-pick-prompt');
+      if (logoImg) {
+        logoImg.style.display = 'block';
+        if (logoPrompt) logoPrompt.style.display = 'none';
+        logoImg.src = eventConfig.logoDataUrl ? eventConfig.logoDataUrl : '_logo1.jpg';
+      }
       titleEl.textContent = eventConfig.title || '小小安全守護神';
       titleEl.style.fontSize = (eventConfig.title || '').length > 16 ? '17px' : '20px';
       dateEl.textContent = eventConfig.date || getTodayISO();
@@ -4179,11 +4192,38 @@
         document.getElementById('input-event-title').value = eventConfig.title;
         document.getElementById('input-event-date').value = eventConfig.date;
         document.getElementById('input-event-organizer').value = eventConfig.organizer;
+        const logoFileInp = document.getElementById('input-logo-file');
+        if (logoFileInp) logoFileInp.value = '';
         document.querySelectorAll('#timer-choice-row .timer-choice-btn').forEach(b => {
           b.classList.toggle('active', Number(b.dataset.sec) === challengeSeconds);
         });
         setupModal.classList.add('open');
       });
+      const logoFileInputEl = document.getElementById('input-logo-file');
+      const logoPromptBtn = document.getElementById('logo-pick-prompt');
+      const logoImgEl = document.getElementById('header-logo-img');
+      if (logoPromptBtn && logoFileInputEl) {
+        logoPromptBtn.addEventListener('click', () => logoFileInputEl.click());
+      }
+      if (logoImgEl && logoFileInputEl) {
+        logoImgEl.addEventListener('click', () => logoFileInputEl.click());
+      }
+      if (logoFileInputEl) {
+        logoFileInputEl.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              eventConfig.logoDataUrl = reader.result;
+              applyEventHeader();
+              saveProgress();
+              showToast('已原汁原味套用您的官方 Logo 圖片！', '🖼️');
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
       document.querySelectorAll('#timer-choice-row .timer-choice-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#timer-choice-row .timer-choice-btn').forEach(b => b.classList.remove('active'));
