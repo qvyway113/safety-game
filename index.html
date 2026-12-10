@@ -1216,7 +1216,7 @@
           <span>⬅️</span><span>上一題</span>
         </button>
         <div id="center-hint-text" style="font-size:13px;font-weight:800;color:#64748b;">
-          答對即啟動驚喜開獎！！！
+          答對即啟動驚喜開獎!!!
         </div>
         <button id="btn-next" type="button" class="nav-btn primary">
           <span>下一題</span><span>➡️</span>
@@ -1320,12 +1320,19 @@
       <div id="host-peer-status" style="margin-top:8px;font-size:13.5px;font-weight:900;color:#0369a1;">
         ⏳ 正在建立無線連線通道...
       </div>
+      <div style="margin-top:8px;text-align:left;">
+        <label for="input-fixed-room-id" style="font-size:12px;font-weight:900;color:#334155;display:block;margin-bottom:4px;">🔑 永久固定房間代碼（關閉瀏覽器重開也不會變，可存成手機桌面捷徑）</label>
+        <div style="display:flex;gap:6px;">
+          <input id="input-fixed-room-id" type="text" maxlength="24" class="setup-input" style="font-size:13px;font-weight:900;" placeholder="例如：cht-sign-05TXAX" />
+          <button id="btn-save-fixed-room" type="button" class="btn-pill btn-official-start" style="min-height:38px;">💾 鎖定代碼</button>
+        </div>
+      </div>
       <div style="margin-top:8px;display:flex;gap:6px;">
         <input id="input-phone-sign-url" type="text" readonly class="setup-input" style="font-size:12px;background:#f8fafc;" />
         <button id="btn-copy-sign-url" type="button" class="btn-pill btn-mode-random" style="min-height:38px;">📋 複製網址</button>
       </div>
       <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#64748b;">
-        💡 提醒：請將網頁上傳至 GitHub Pages（<code>https://</code>）後用手機掃碼即可跨裝置即時連線！
+        💡 提醒：房間代碼已改為永久記憶，重開筆電也不會變動，可直接將手機網址加入手機主畫面！
       </div>
     </div>
   </div>
@@ -2269,12 +2276,20 @@
     function getOrCreateHostRoomId() {
       if (hostRoomId) return hostRoomId;
       try {
-        const saved = sessionStorage.getItem('cht_sign_room_id');
-        if (saved) { hostRoomId = saved; return hostRoomId; }
+        const saved = localStorage.getItem('cht_sign_room_id_permanent');
+        if (saved && saved.trim()) {
+          hostRoomId = saved.trim();
+          return hostRoomId;
+        }
       } catch (e) {}
-      hostRoomId = 'cht-sign-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-      try { sessionStorage.setItem('cht_sign_room_id', hostRoomId); } catch (e) {}
+      hostRoomId = 'cht-sign-05TXAX';
+      try { localStorage.setItem('cht_sign_room_id_permanent', hostRoomId); } catch (e) {}
       return hostRoomId;
+    }
+
+    function getPhoneSignUrl() {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      return `${base}?sign=${encodeURIComponent(getOrCreateHostRoomId())}`;
     }
 
     function getPhoneSignUrl() {
@@ -2303,18 +2318,33 @@
       if (prizeLogs.length > 0) {
         prizeLogs[0].signature = dataUrl;
         saveProgress();
+      } else {
+        prizeLogs.unshift({
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          qId: currentIndex >= 0 ? currentIndex + 1 : '-',
+          themeName: currentIndex >= 0 && QUESTIONS[currentIndex] ? getThemeMeta(QUESTIONS[currentIndex].theme).name : '現場測試',
+          prizeName: (activePendingPrize && activePendingPrize.prizeName) || '現場領獎',
+          prizeIcon: (activePendingPrize && activePendingPrize.prizeIcon) || '🎁',
+          remaining: '-',
+          signature: dataUrl
+        });
+        saveProgress();
       }
       activePendingPrize = null;
+      const signSec = document.getElementById('bonus-sign-section');
       const prevBox = document.getElementById('host-sign-received-preview');
       const prevImg = document.getElementById('host-sign-preview-img');
       const localArea = document.getElementById('host-local-sign-area');
+      if (signSec && document.getElementById('bonus-stage-modal').classList.contains('open')) {
+        signSec.style.display = 'block';
+      }
       if (prevBox && prevImg) {
         prevImg.src = dataUrl;
         prevBox.style.display = 'block';
       }
       if (localArea) localArea.style.display = 'none';
       playCorrectSound();
-      showToast('✍️ 已收到領獎人的手寫簽名並存檔！', '✍️');
+      showToast('✍️ 已成功收到領獎人的手寫簽名並存檔！', '✍️');
     }
 
     function publishToPhone(payloadObj) {
@@ -2381,9 +2411,15 @@
                 if (!line.trim()) continue;
                 try {
                   const envelope = JSON.parse(line);
-                  if (envelope && envelope.event === 'message' && envelope.message) {
-                    const inner = JSON.parse(envelope.message);
-                    handleIncomingPhoneMessage(inner);
+                  if (envelope && envelope.event === 'message') {
+                    if (envelope.message) {
+                      const inner = JSON.parse(envelope.message);
+                      handleIncomingPhoneMessage(inner);
+                    } else if (envelope.attachment && envelope.attachment.url) {
+                      const attResp = await fetch(envelope.attachment.url);
+                      const inner = await attResp.json();
+                      handleIncomingPhoneMessage(inner);
+                    }
                   }
                 } catch (e) {}
               }
@@ -2398,6 +2434,8 @@
     function initHostMqttServer() {
       const room = getOrCreateHostRoomId();
       const signUrl = getPhoneSignUrl();
+      const roomInp = document.getElementById('input-fixed-room-id');
+      if (roomInp && document.activeElement !== roomInp) roomInp.value = room;
       const urlInp = document.getElementById('input-phone-sign-url');
       if (urlInp) urlInp.value = signUrl;
 
@@ -2511,8 +2549,8 @@
     }
 
     function exportNormalizedSignatureDataUrl(srcCanvas) {
-      const targetW = 420;
-      const targetH = 180;
+      const targetW = 360;
+      const targetH = 154;
       const out = document.createElement('canvas');
       out.width = targetW;
       out.height = targetH;
@@ -2522,13 +2560,13 @@
 
       const sw = srcCanvas.width || targetW;
       const sh = srcCanvas.height || targetH;
-      const scale = Math.min((targetW - 24) / sw, (targetH - 20) / sh);
+      const scale = Math.min((targetW - 20) / sw, (targetH - 16) / sh);
       const dw = sw * scale;
       const dh = sh * scale;
       const dx = (targetW - dw) / 2;
       const dy = (targetH - dh) / 2;
       octx.drawImage(srcCanvas, dx, dy, dw, dh);
-      return out.toDataURL('image/png');
+      return out.toDataURL('image/jpeg', 0.78);
     }
 
     let pinBuffer = '';
@@ -2724,17 +2762,23 @@
                 const lines = buf.split('\n');
                 buf = lines.pop() || '';
                 for (const line of lines) {
-                  if (!line.trim()) continue;
-                  try {
-                    const envelope = JSON.parse(line);
-                    if (envelope && envelope.event === 'message' && envelope.message) {
+                if (!line.trim()) continue;
+                try {
+                  const envelope = JSON.parse(line);
+                  if (envelope && envelope.event === 'message') {
+                    if (envelope.message) {
                       const inner = JSON.parse(envelope.message);
                       handleHostMessage(inner);
+                    } else if (envelope.attachment && envelope.attachment.url) {
+                      const attResp = await fetch(envelope.attachment.url);
+                      const inner = await attResp.json();
+                      handleHostMessage(inner);
                     }
-                  } catch (e) {}
-                }
+                  }
+                } catch (e) {}
               }
-            } catch (e) {
+            }
+          } catch (e) {
               await new Promise(r => setTimeout(r, 2500));
             }
           }
@@ -3526,8 +3570,23 @@
           const h = dv.getUint32(20, false);
           if (w > 0 && h > 0) return { width: w, height: h };
         }
+        if (bytes && bytes.length >= 4 && bytes[0] === 0xFF && bytes[1] === 0xD8) {
+          let i = 2;
+          while (i + 8 < bytes.length) {
+            if (bytes[i] !== 0xFF) { i++; continue; }
+            const marker = bytes[i + 1];
+            const len = (bytes[i + 2] << 8) | bytes[i + 3];
+            if ((marker === 0xC0 || marker === 0xC1 || marker === 0xC2) && i + 8 < bytes.length) {
+              const h = (bytes[i + 5] << 8) | bytes[i + 6];
+              const w = (bytes[i + 7] << 8) | bytes[i + 8];
+              if (w > 0 && h > 0) return { width: w, height: h };
+            }
+            if (len < 2) break;
+            i += 2 + len;
+          }
+        }
       } catch (e) {}
-      return { width: 420, height: 180 };
+      return { width: 360, height: 154 };
     }
 
     function buildStoreZip(filesMap) {
@@ -3610,7 +3669,7 @@
       const colsXml = '<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="34" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/></cols>';
 
       const files = {
-        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
         '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
         'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="領獎與簽名明細" sheetId="1" r:id="rId1"/></sheets></workbook>',
         'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
@@ -3626,12 +3685,13 @@
         if (!log.signature || !log.signature.startsWith('data:image/')) return;
         imgSeq++;
         const rId = `rId${imgSeq}`;
-        const imgFileName = `image${imgSeq}.png`;
-        const pngBytes = dataUrlToUint8Array(log.signature);
-        const dim = getPngDimensions(pngBytes);
+        const isJpeg = log.signature.startsWith('data:image/jpeg');
+        const imgFileName = `image${imgSeq}.${isJpeg ? 'jpg' : 'png'}`;
+        const imgBytes = dataUrlToUint8Array(log.signature);
+        const dim = getPngDimensions(imgBytes);
         const targetHeightEmu = 920000;
         const targetWidthEmu = Math.min(2050000, Math.round(targetHeightEmu * (dim.width / dim.height)));
-        files[`xl/media/${imgFileName}`] = pngBytes;
+        files[`xl/media/${imgFileName}`] = imgBytes;
         drawingRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`);
 
         const row0 = idx + 1;
@@ -3987,6 +4047,22 @@
         phoneModal.classList.add('open');
       });
       document.getElementById('btn-close-phone-link').addEventListener('click', () => phoneModal.classList.remove('open'));
+      document.getElementById('btn-save-fixed-room').addEventListener('click', () => {
+        const rawVal = (document.getElementById('input-fixed-room-id').value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!rawVal) {
+          showToast('請輸入英文或數字組成的固定房間代碼！', '⚠️');
+          return;
+        }
+        hostRoomId = rawVal;
+        try { localStorage.setItem('cht_sign_room_id_permanent', hostRoomId); } catch (e) {}
+        if (hostNtfyController) { try { hostNtfyController.abort(); } catch (e) {} hostNtfyController = null; }
+        if (hostBroadcastChannel) { try { hostBroadcastChannel.close(); } catch (e) {} hostBroadcastChannel = null; }
+        hostMqttClients.forEach(c => { try { c.end(true); } catch (e) {} });
+        hostMqttClients = [];
+        hostPhoneConnected = false;
+        initHostMqttServer();
+        showToast(`✅ 已永久鎖定固定代碼「${hostRoomId}」！`, '🔑');
+      });
       document.getElementById('btn-copy-sign-url').addEventListener('click', async () => {
         const val = document.getElementById('input-phone-sign-url').value;
         try {
