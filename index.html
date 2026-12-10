@@ -1141,21 +1141,21 @@
         </div>
 
         <!-- 右上角中華電信 ESG Logo ＋ 主辦單位 -->
-        <div class="logo-box">
-          <svg width="164" height="54" viewBox="0 0 240 82" fill="none" aria-label="ESG 中華電信 Chunghwa Telecom">
-            <!-- E（中華藍 + 向右綠葉） -->
-            <path d="M52 6 H80 C83 6 85 8 85 11 C85 14 83 16 80 16 H57 C55.5 16 54.5 17 54.5 18.5 V35.5 C54.5 37 55.5 38 57 38 H82 C85 38 87 40 87 43 C87 46 85 48 82 48 H52 C46.5 48 42 43.5 42 38 V16 C42 10.5 46.5 6 52 6 Z" fill="#0068B7"/>
-            <path d="M62 27 C67 21 76 21 82 24 C77 30 69 31 62 27 Z" fill="#6BA539"/>
-            <path d="M62 27 L75 24.5" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
-            <!-- S（草綠流線） -->
-            <path d="M132 6 H112 C102 6 95 12 95 19.5 C95 26 101 30 111 31 L121 32 C125 32.5 127 34 127 36.5 C127 39 124 40.5 119 40.5 H96 C93 40.5 91 42.5 91 45 C91 47.5 93 49.5 96 49.5 H120 C131 49.5 138 43.5 138 35.5 C138 28.5 132 24.5 121 23.5 L111 22.5 C107 22 105 20.5 105 18.5 C105 16 108 14.5 113 14.5 H131 C134.5 14.5 138 11 139 6 C136.5 6 134 6 132 6 Z" fill="#6BA539"/>
-            <!-- G（活力橘） -->
-            <path d="M188 6 H168 C155 6 146 15 146 27.5 C146 40 155 49 168 49 H177 C189 49 197 41 197 29.5 V25 C197 22.5 195 20.5 192.5 20.5 H174 C171.5 20.5 169.5 22.5 169.5 25 C169.5 27.5 171.5 29.5 174 29.5 H186.5 V31 C186.5 36.5 182.5 40 176.5 40 H168.5 C160.5 40 156 34.8 156 27.5 C156 20.2 160.5 15 168.5 15 H187 C191 15 194.5 11.5 195.5 6 C193 6 190.5 6 188 6 Z" fill="#E88B1A"/>
-            <!-- 中華電信 標準字 -->
-            <text x="120" y="67.5" text-anchor="middle" font-size="16" font-weight="900" letter-spacing="3.5" fill="#111827">中華電信</text>
-            <!-- Chunghwa Telecom 英文標準字 -->
-            <text x="120" y="79" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="0.5" fill="#1F2937">Chunghwa Telecom</text>
-          </svg>
+        <div class="logo-box" id="header-logo-box" title="點擊可直接從電腦選擇 _logo1.jpg 官方圖檔">
+          <img
+            id="header-logo-img"
+            src="_logo1.jpg"
+            alt="ESG 中華電信 Chunghwa Telecom"
+            style="height:56px;width:auto;max-width:190px;object-fit:contain;display:block;cursor:pointer;"
+            onerror="this.style.display='none';document.getElementById('logo-pick-prompt').style.display='flex';"
+          />
+          <button
+            id="logo-pick-prompt"
+            type="button"
+            style="display:none;align-items:center;justify-content:center;gap:4px;height:52px;padding:0 10px;border:1.5px dashed #94a3b8;border-radius:10px;color:#0369a1;font-size:12px;font-weight:900;background:#f8fafc;cursor:pointer;"
+          >
+            🖼️ 點此載入 _logo1.jpg
+          </button>
           <div id="header-organizer-text">高雄營運處第一企業客戶科 v.s 第二企業客戶科</div>
         </div>
       </div>
@@ -1216,7 +1216,7 @@
           <span>⬅️</span><span>上一題</span>
         </button>
         <div id="center-hint-text" style="font-size:13px;font-weight:800;color:#64748b;">
-          答對即啟動中華電信 × 趣味驚喜開獎（50 種輪替），並可透過手機無線手寫簽名領獎！
+          答對即啟動驚喜開獎!!!
         </div>
         <button id="btn-next" type="button" class="nav-btn primary">
           <span>下一題</span><span>➡️</span>
@@ -1320,12 +1320,19 @@
       <div id="host-peer-status" style="margin-top:8px;font-size:13.5px;font-weight:900;color:#0369a1;">
         ⏳ 正在建立無線連線通道...
       </div>
+      <div style="margin-top:8px;text-align:left;">
+        <label for="input-fixed-room-id" style="font-size:12px;font-weight:900;color:#334155;display:block;margin-bottom:4px;">🔑 永久固定房間代碼（關閉瀏覽器重開也不會變，可存成手機桌面捷徑）</label>
+        <div style="display:flex;gap:6px;">
+          <input id="input-fixed-room-id" type="text" maxlength="24" class="setup-input" style="font-size:13px;font-weight:900;" placeholder="例如：cht-sign-05TXAX" />
+          <button id="btn-save-fixed-room" type="button" class="btn-pill btn-official-start" style="min-height:38px;">💾 鎖定代碼</button>
+        </div>
+      </div>
       <div style="margin-top:8px;display:flex;gap:6px;">
         <input id="input-phone-sign-url" type="text" readonly class="setup-input" style="font-size:12px;background:#f8fafc;" />
         <button id="btn-copy-sign-url" type="button" class="btn-pill btn-mode-random" style="min-height:38px;">📋 複製網址</button>
       </div>
       <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#64748b;">
-        💡 提醒：請將網頁上傳至 GitHub Pages（<code>https://</code>）後用手機掃碼即可跨裝置即時連線！
+        💡 提醒：房間代碼已改為永久記憶，重開筆電也不會變動，可直接將手機網址加入手機主畫面！
       </div>
     </div>
   </div>
@@ -1348,6 +1355,10 @@
       <div class="setup-field">
         <label class="setup-label" for="input-event-organizer">🏢 主辦單位（顯示於右上角 Logo 下方）</label>
         <input id="input-event-organizer" type="text" maxlength="50" class="setup-input" />
+      </div>
+      <div class="setup-field">
+        <label class="setup-label" for="input-logo-file">🖼️ 右上角官方 Logo 圖檔（預設讀取同資料夾的 <code>_logo1.jpg</code>，亦可在此直接選檔套用）</label>
+        <input id="input-logo-file" type="file" accept="image/*" class="setup-input" style="padding:6px 10px;font-size:12.5px;" />
       </div>
       <div class="setup-field">
         <label class="setup-label">⏱️ 每題作答倒數秒數</label>
@@ -1898,7 +1909,8 @@
     let eventConfig = {
       title: '小小安全守護神',
       date: getTodayISO(),
-      organizer: '高雄營運處第一企業客戶科 v.s 第二企業客戶科'
+      organizer: '高雄營運處第一企業客戶科 v.s 第二企業客戶科',
+      logoDataUrl: ''
     };
 
     let currentBonusModeIndex = 0;
@@ -2061,7 +2073,8 @@
             eventConfig = {
               title: data.eventConfig.title || '小小安全守護神',
               date: data.eventConfig.date || getTodayISO(),
-              organizer: typeof data.eventConfig.organizer === 'string' ? data.eventConfig.organizer : '高雄營運處第一企業客戶科 v.s 第二企業客戶科'
+              organizer: typeof data.eventConfig.organizer === 'string' ? data.eventConfig.organizer : '高雄營運處第一企業客戶科 v.s 第二企業客戶科',
+              logoDataUrl: typeof data.eventConfig.logoDataUrl === 'string' ? data.eventConfig.logoDataUrl : ''
             };
           }
         } else {
@@ -2269,17 +2282,20 @@
     function getOrCreateHostRoomId() {
       if (hostRoomId) return hostRoomId;
       try {
-        const saved = sessionStorage.getItem('cht_sign_room_id');
-        if (saved) { hostRoomId = saved; return hostRoomId; }
+        const saved = localStorage.getItem('cht_sign_room_id_permanent');
+        if (saved && saved.trim()) {
+          hostRoomId = saved.trim();
+          return hostRoomId;
+        }
       } catch (e) {}
-      hostRoomId = 'cht-sign-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-      try { sessionStorage.setItem('cht_sign_room_id', hostRoomId); } catch (e) {}
+      hostRoomId = 'cht-sign-05TXAX';
+      try { localStorage.setItem('cht_sign_room_id_permanent', hostRoomId); } catch (e) {}
       return hostRoomId;
     }
 
     function getPhoneSignUrl() {
       const base = window.location.href.split('?')[0].split('#')[0];
-      return `${base}?sign=${encodeURIComponent(getOrCreateHostRoomId())}&v=${Date.now().toString(36)}`;
+      return `${base}?sign=${encodeURIComponent(getOrCreateHostRoomId())}`;
     }
 
     function updatePhonePadStatusUI(connected, labelText) {
@@ -2303,18 +2319,33 @@
       if (prizeLogs.length > 0) {
         prizeLogs[0].signature = dataUrl;
         saveProgress();
+      } else {
+        prizeLogs.unshift({
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          qId: currentIndex >= 0 ? currentIndex + 1 : '-',
+          themeName: currentIndex >= 0 && QUESTIONS[currentIndex] ? getThemeMeta(QUESTIONS[currentIndex].theme).name : '現場測試',
+          prizeName: (activePendingPrize && activePendingPrize.prizeName) || '現場領獎',
+          prizeIcon: (activePendingPrize && activePendingPrize.prizeIcon) || '🎁',
+          remaining: '-',
+          signature: dataUrl
+        });
+        saveProgress();
       }
       activePendingPrize = null;
+      const signSec = document.getElementById('bonus-sign-section');
       const prevBox = document.getElementById('host-sign-received-preview');
       const prevImg = document.getElementById('host-sign-preview-img');
       const localArea = document.getElementById('host-local-sign-area');
+      if (signSec && document.getElementById('bonus-stage-modal').classList.contains('open')) {
+        signSec.style.display = 'block';
+      }
       if (prevBox && prevImg) {
         prevImg.src = dataUrl;
         prevBox.style.display = 'block';
       }
       if (localArea) localArea.style.display = 'none';
       playCorrectSound();
-      showToast('✍️ 已收到領獎人的手寫簽名並存檔！', '✍️');
+      showToast('✍️ 已成功收到領獎人的手寫簽名並存檔！', '✍️');
     }
 
     function publishToPhone(payloadObj) {
@@ -2340,6 +2371,15 @@
 
     function handleIncomingPhoneMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'SUBMIT_SIGN' && msg.dataUrl) {
+        // 無論是否重複收到，都立刻回傳 ACK 確認回條給手機
+        publishToPhone({ type: 'SIGN_RECEIVED_ACK', ackId: msg.msgId || '' });
+        if (msg.msgId && processedMsgIds.has(msg.msgId)) return;
+        if (msg.msgId) processedMsgIds.add(msg.msgId);
+        updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
+        applyReceivedSignature(msg.dataUrl);
+        return;
+      }
       if (msg.msgId) {
         if (processedMsgIds.has(msg.msgId)) return;
         processedMsgIds.add(msg.msgId);
@@ -2352,20 +2392,19 @@
           type: 'HOST_ACK',
           pendingPrize: activePendingPrize
         });
-      } else if (msg.type === 'SUBMIT_SIGN' && msg.dataUrl) {
-        updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
-        applyReceivedSignature(msg.dataUrl);
       }
     }
 
     function startHostHttpRelayListener(room) {
       if (hostNtfyController) return;
       hostNtfyController = new AbortController();
-      const topicUrl = `https://ntfy.sh/${encodeURIComponent(room + '_from_phone')}/json`;
+      const baseTopicUrl = `https://ntfy.sh/${encodeURIComponent(room + '_from_phone')}/json`;
+
+      // 1. 長連線即時串流監聽
       (async () => {
         while (!hostNtfyController.signal.aborted) {
           try {
-            const resp = await fetch(topicUrl, { signal: hostNtfyController.signal });
+            const resp = await fetch(baseTopicUrl, { signal: hostNtfyController.signal });
             if (!resp.ok || !resp.body) throw new Error('HTTP relay error');
             updatePhonePadStatusUI(hostPhoneConnected, hostPhoneConnected ? '🟢 手機手寫簽名板已成功連線！' : '📡 雙通道已就緒！請用手機掃描 QR Code');
             const reader = resp.body.getReader();
@@ -2381,23 +2420,58 @@
                 if (!line.trim()) continue;
                 try {
                   const envelope = JSON.parse(line);
-                  if (envelope && envelope.event === 'message' && envelope.message) {
-                    const inner = JSON.parse(envelope.message);
-                    handleIncomingPhoneMessage(inner);
+                  if (envelope && envelope.event === 'message') {
+                    if (envelope.message) {
+                      const inner = JSON.parse(envelope.message);
+                      handleIncomingPhoneMessage(inner);
+                    } else if (envelope.attachment && envelope.attachment.url) {
+                      const attResp = await fetch(envelope.attachment.url);
+                      const inner = await attResp.json();
+                      handleIncomingPhoneMessage(inner);
+                    }
                   }
                 } catch (e) {}
               }
             }
           } catch (e) {
-            await new Promise(r => setTimeout(r, 2500));
+            await new Promise(r => setTimeout(r, 2000));
           }
         }
       })();
+
+      // 2. 高可靠短輪詢備援（放寬至 30s 容忍裝置時鐘誤差，並靠 msgId 去重）
+      setInterval(async () => {
+        try {
+          const pollResp = await fetch(`${baseTopicUrl}?poll=1&since=30s`, { cache: 'no-store' });
+          if (!pollResp.ok) return;
+          const text = await pollResp.text();
+          if (!text) return;
+          const lines = text.split('\n');
+          for (const line of lines) {
+            if (!line.trim()) continue;
+            try {
+              const envelope = JSON.parse(line);
+              if (envelope && envelope.event === 'message') {
+                if (envelope.message) {
+                  const inner = JSON.parse(envelope.message);
+                  handleIncomingPhoneMessage(inner);
+                } else if (envelope.attachment && envelope.attachment.url) {
+                  const attResp = await fetch(envelope.attachment.url);
+                  const inner = await attResp.json();
+                  handleIncomingPhoneMessage(inner);
+                }
+              }
+            } catch (e) {}
+          }
+        } catch (e) {}
+      }, 1200);
     }
 
     function initHostMqttServer() {
       const room = getOrCreateHostRoomId();
       const signUrl = getPhoneSignUrl();
+      const roomInp = document.getElementById('input-fixed-room-id');
+      if (roomInp && document.activeElement !== roomInp) roomInp.value = room;
       const urlInp = document.getElementById('input-phone-sign-url');
       if (urlInp) urlInp.value = signUrl;
 
@@ -2511,8 +2585,8 @@
     }
 
     function exportNormalizedSignatureDataUrl(srcCanvas) {
-      const targetW = 420;
-      const targetH = 180;
+      const targetW = 260;
+      const targetH = 110;
       const out = document.createElement('canvas');
       out.width = targetW;
       out.height = targetH;
@@ -2522,13 +2596,13 @@
 
       const sw = srcCanvas.width || targetW;
       const sh = srcCanvas.height || targetH;
-      const scale = Math.min((targetW - 24) / sw, (targetH - 20) / sh);
+      const scale = Math.min((targetW - 14) / sw, (targetH - 10) / sh);
       const dw = sw * scale;
       const dh = sh * scale;
       const dx = (targetW - dw) / 2;
       const dy = (targetH - dh) / 2;
       octx.drawImage(srcCanvas, dx, dy, dw, dh);
-      return out.toDataURL('image/png');
+      return out.toDataURL('image/jpeg', 0.62);
     }
 
     let pinBuffer = '';
@@ -2640,6 +2714,8 @@
       let mobNtfyController = null;
       let hostVerified = false;
       let helloTimer = null;
+      let pendingSignAckId = '';
+      let pendingSignAckResolver = null;
       const mobSeenIds = new Set();
       const toPhoneTopic = `cht_safety_game/${targetRoomId}/to_phone`;
       const fromPhoneTopic = `cht_safety_game/${targetRoomId}/from_phone`;
@@ -2653,8 +2729,9 @@
         try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
       }
 
-      function publishToHostAllChannels(payloadObj) {
-        const msgWithId = { ...payloadObj, msgId: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
+      function publishToHostAllChannels(payloadObj, fixedMsgId = '') {
+        const msgId = fixedMsgId || `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const msgWithId = { ...payloadObj, msgId };
         const raw = JSON.stringify(msgWithId);
         let anySent = false;
         try {
@@ -2675,7 +2752,7 @@
           method: 'POST',
           body: raw
         }).then(r => r.ok).catch(() => false);
-        return { anySent, httpPromise };
+        return { msgId, anySent, httpPromise };
       }
 
       function sendHelloToHost() {
@@ -2684,6 +2761,15 @@
 
       function handleHostMessage(msg) {
         if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'SIGN_RECEIVED_ACK') {
+          hostVerified = true;
+          statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
+          if (pendingSignAckId && (!msg.ackId || msg.ackId === pendingSignAckId) && typeof pendingSignAckResolver === 'function') {
+            pendingSignAckResolver(true);
+            pendingSignAckResolver = null;
+          }
+          return;
+        }
         if (msg.msgId) {
           if (mobSeenIds.has(msg.msgId)) return;
           mobSeenIds.add(msg.msgId);
@@ -2727,18 +2813,43 @@
                   if (!line.trim()) continue;
                   try {
                     const envelope = JSON.parse(line);
-                    if (envelope && envelope.event === 'message' && envelope.message) {
-                      const inner = JSON.parse(envelope.message);
-                      handleHostMessage(inner);
+                    if (envelope && envelope.event === 'message') {
+                      if (envelope.message) {
+                        const inner = JSON.parse(envelope.message);
+                        handleHostMessage(inner);
+                      } else if (envelope.attachment && envelope.attachment.url) {
+                        const attResp = await fetch(envelope.attachment.url);
+                        const inner = await attResp.json();
+                        handleHostMessage(inner);
+                      }
                     }
                   } catch (e) {}
                 }
               }
             } catch (e) {
-              await new Promise(r => setTimeout(r, 2500));
+              await new Promise(r => setTimeout(r, 2000));
             }
           }
         })();
+
+        // 手機端也補上 1.2 秒短輪詢，確保筆電回傳的 ACK 確認回條與開獎通知秒速收到
+        setInterval(async () => {
+          try {
+            const pollResp = await fetch(`${topicUrl}?poll=1&since=20s`, { cache: 'no-store' });
+            if (!pollResp.ok) return;
+            const text = await pollResp.text();
+            if (!text) return;
+            text.split('\n').forEach(line => {
+              if (!line.trim()) return;
+              try {
+                const envelope = JSON.parse(line);
+                if (envelope && envelope.event === 'message' && envelope.message) {
+                  handleHostMessage(JSON.parse(envelope.message));
+                }
+              } catch (e) {}
+            });
+          } catch (e) {}
+        }, 1200);
       }
 
       function initMobileConnections() {
@@ -2823,22 +2934,52 @@
           showToast('請先在白色框內簽名再送出喔！', '✍️');
           return;
         }
-        const dataUrl = exportNormalizedSignatureDataUrl(canvas);
-        const { anySent, httpPromise } = publishToHostAllChannels({ type: 'SUBMIT_SIGN', dataUrl });
-        const httpOk = await httpPromise;
+        const submitBtn = document.getElementById('btn-mob-submit');
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ 傳送中（等待筆電確認）...';
 
-        if (!anySent && !httpOk) {
-          initMobileConnections();
-          showToast('網路不穩，已自動為您重連，請再按一次送出！', '🔄');
-          return;
+        try {
+          const dataUrl = exportNormalizedSignatureDataUrl(canvas);
+          const signMsgId = `sign_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          pendingSignAckId = signMsgId;
+
+          let confirmed = false;
+          const ackWaiter = new Promise(resolve => {
+            pendingSignAckResolver = (ok) => { confirmed = ok; resolve(ok); };
+          });
+
+          // 最多自動重試 5 次（每次間隔 1.2 秒），直到收到筆電回傳的 SIGN_RECEIVED_ACK 為止
+          for (let attempt = 1; attempt <= 5; attempt++) {
+            if (confirmed) break;
+            submitBtn.textContent = attempt === 1
+              ? '⏳ 傳送中（等待筆電確認）...'
+              : `⏳ 網路波動，自動重送第 ${attempt} 次...`;
+            publishToHostAllChannels({ type: 'SUBMIT_SIGN', dataUrl }, signMsgId);
+            await Promise.race([
+              ackWaiter,
+              new Promise(r => setTimeout(r, 1200))
+            ]);
+          }
+
+          pendingSignAckId = '';
+          pendingSignAckResolver = null;
+
+          if (!confirmed) {
+            showToast('⚠️ 尚未收到筆電確認，簽名已為您保留，請再按一次送出！', '⚠️');
+            return;
+          }
+
+          statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
+          showToast('✅ 筆電已確認收到簽名並存檔！', '🎉');
+          prizeTitleEl.textContent = '✅ 已送出簽名！等待下一位得獎者...';
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          hasDrawn = false;
+          placeholder.style.display = 'flex';
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '✅ 確認送出簽名至筆電';
         }
-        statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
-        showToast('✅ 簽名已成功傳送至筆電！', '🎉');
-        prizeTitleEl.textContent = '✅ 已送出簽名！等待下一位得獎者...';
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        hasDrawn = false;
-        placeholder.style.display = 'flex';
       });
     }
 
@@ -3487,6 +3628,13 @@
       const titleEl = document.getElementById('header-main-title');
       const dateEl = document.getElementById('header-date-badge');
       const orgEl = document.getElementById('header-organizer-text');
+      const logoImg = document.getElementById('header-logo-img');
+      const logoPrompt = document.getElementById('logo-pick-prompt');
+      if (logoImg) {
+        logoImg.style.display = 'block';
+        if (logoPrompt) logoPrompt.style.display = 'none';
+        logoImg.src = eventConfig.logoDataUrl ? eventConfig.logoDataUrl : '_logo1.jpg';
+      }
       titleEl.textContent = eventConfig.title || '小小安全守護神';
       titleEl.style.fontSize = (eventConfig.title || '').length > 16 ? '17px' : '20px';
       dateEl.textContent = eventConfig.date || getTodayISO();
@@ -3526,8 +3674,23 @@
           const h = dv.getUint32(20, false);
           if (w > 0 && h > 0) return { width: w, height: h };
         }
+        if (bytes && bytes.length >= 4 && bytes[0] === 0xFF && bytes[1] === 0xD8) {
+          let i = 2;
+          while (i + 8 < bytes.length) {
+            if (bytes[i] !== 0xFF) { i++; continue; }
+            const marker = bytes[i + 1];
+            const len = (bytes[i + 2] << 8) | bytes[i + 3];
+            if ((marker === 0xC0 || marker === 0xC1 || marker === 0xC2) && i + 8 < bytes.length) {
+              const h = (bytes[i + 5] << 8) | bytes[i + 6];
+              const w = (bytes[i + 7] << 8) | bytes[i + 8];
+              if (w > 0 && h > 0) return { width: w, height: h };
+            }
+            if (len < 2) break;
+            i += 2 + len;
+          }
+        }
       } catch (e) {}
-      return { width: 420, height: 180 };
+      return { width: 360, height: 154 };
     }
 
     function buildStoreZip(filesMap) {
@@ -3610,7 +3773,7 @@
       const colsXml = '<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="34" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/></cols>';
 
       const files = {
-        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
         '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
         'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="領獎與簽名明細" sheetId="1" r:id="rId1"/></sheets></workbook>',
         'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
@@ -3626,12 +3789,13 @@
         if (!log.signature || !log.signature.startsWith('data:image/')) return;
         imgSeq++;
         const rId = `rId${imgSeq}`;
-        const imgFileName = `image${imgSeq}.png`;
-        const pngBytes = dataUrlToUint8Array(log.signature);
-        const dim = getPngDimensions(pngBytes);
+        const isJpeg = log.signature.startsWith('data:image/jpeg');
+        const imgFileName = `image${imgSeq}.${isJpeg ? 'jpg' : 'png'}`;
+        const imgBytes = dataUrlToUint8Array(log.signature);
+        const dim = getPngDimensions(imgBytes);
         const targetHeightEmu = 920000;
         const targetWidthEmu = Math.min(2050000, Math.round(targetHeightEmu * (dim.width / dim.height)));
-        files[`xl/media/${imgFileName}`] = pngBytes;
+        files[`xl/media/${imgFileName}`] = imgBytes;
         drawingRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${imgFileName}"/>`);
 
         const row0 = idx + 1;
@@ -3987,6 +4151,22 @@
         phoneModal.classList.add('open');
       });
       document.getElementById('btn-close-phone-link').addEventListener('click', () => phoneModal.classList.remove('open'));
+      document.getElementById('btn-save-fixed-room').addEventListener('click', () => {
+        const rawVal = (document.getElementById('input-fixed-room-id').value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!rawVal) {
+          showToast('請輸入英文或數字組成的固定房間代碼！', '⚠️');
+          return;
+        }
+        hostRoomId = rawVal;
+        try { localStorage.setItem('cht_sign_room_id_permanent', hostRoomId); } catch (e) {}
+        if (hostNtfyController) { try { hostNtfyController.abort(); } catch (e) {} hostNtfyController = null; }
+        if (hostBroadcastChannel) { try { hostBroadcastChannel.close(); } catch (e) {} hostBroadcastChannel = null; }
+        hostMqttClients.forEach(c => { try { c.end(true); } catch (e) {} });
+        hostMqttClients = [];
+        hostPhoneConnected = false;
+        initHostMqttServer();
+        showToast(`✅ 已永久鎖定固定代碼「${hostRoomId}」！`, '🔑');
+      });
       document.getElementById('btn-copy-sign-url').addEventListener('click', async () => {
         const val = document.getElementById('input-phone-sign-url').value;
         try {
@@ -4103,11 +4283,38 @@
         document.getElementById('input-event-title').value = eventConfig.title;
         document.getElementById('input-event-date').value = eventConfig.date;
         document.getElementById('input-event-organizer').value = eventConfig.organizer;
+        const logoFileInp = document.getElementById('input-logo-file');
+        if (logoFileInp) logoFileInp.value = '';
         document.querySelectorAll('#timer-choice-row .timer-choice-btn').forEach(b => {
           b.classList.toggle('active', Number(b.dataset.sec) === challengeSeconds);
         });
         setupModal.classList.add('open');
       });
+      const logoFileInputEl = document.getElementById('input-logo-file');
+      const logoPromptBtn = document.getElementById('logo-pick-prompt');
+      const logoImgEl = document.getElementById('header-logo-img');
+      if (logoPromptBtn && logoFileInputEl) {
+        logoPromptBtn.addEventListener('click', () => logoFileInputEl.click());
+      }
+      if (logoImgEl && logoFileInputEl) {
+        logoImgEl.addEventListener('click', () => logoFileInputEl.click());
+      }
+      if (logoFileInputEl) {
+        logoFileInputEl.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              eventConfig.logoDataUrl = reader.result;
+              applyEventHeader();
+              saveProgress();
+              showToast('已原汁原味套用您的官方 Logo 圖片！', '🖼️');
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
       document.querySelectorAll('#timer-choice-row .timer-choice-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#timer-choice-row .timer-choice-btn').forEach(b => b.classList.remove('active'));
