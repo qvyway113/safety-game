@@ -2298,11 +2298,6 @@
       return `${base}?sign=${encodeURIComponent(getOrCreateHostRoomId())}`;
     }
 
-    function getPhoneSignUrl() {
-      const base = window.location.href.split('?')[0].split('#')[0];
-      return `${base}?sign=${encodeURIComponent(getOrCreateHostRoomId())}&v=${Date.now().toString(36)}`;
-    }
-
     function updatePhonePadStatusUI(connected, labelText) {
       hostPhoneConnected = connected;
       const btn = document.getElementById('btn-phone-pad');
@@ -2376,6 +2371,15 @@
 
     function handleIncomingPhoneMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'SUBMIT_SIGN' && msg.dataUrl) {
+        // 無論是否重複收到，都立刻回傳 ACK 確認回條給手機
+        publishToPhone({ type: 'SIGN_RECEIVED_ACK', ackId: msg.msgId || '' });
+        if (msg.msgId && processedMsgIds.has(msg.msgId)) return;
+        if (msg.msgId) processedMsgIds.add(msg.msgId);
+        updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
+        applyReceivedSignature(msg.dataUrl);
+        return;
+      }
       if (msg.msgId) {
         if (processedMsgIds.has(msg.msgId)) return;
         processedMsgIds.add(msg.msgId);
@@ -2388,9 +2392,6 @@
           type: 'HOST_ACK',
           pendingPrize: activePendingPrize
         });
-      } else if (msg.type === 'SUBMIT_SIGN' && msg.dataUrl) {
-        updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
-        applyReceivedSignature(msg.dataUrl);
       }
     }
 
@@ -2419,38 +2420,51 @@
                 if (!line.trim()) continue;
                 try {
                   const envelope = JSON.parse(line);
-                  if (envelope && envelope.event === 'message' && envelope.message) {
-                    const inner = JSON.parse(envelope.message);
-                    handleIncomingPhoneMessage(inner);
+                  if (envelope && envelope.event === 'message') {
+                    if (envelope.message) {
+                      const inner = JSON.parse(envelope.message);
+                      handleIncomingPhoneMessage(inner);
+                    } else if (envelope.attachment && envelope.attachment.url) {
+                      const attResp = await fetch(envelope.attachment.url);
+                      const inner = await attResp.json();
+                      handleIncomingPhoneMessage(inner);
+                    }
                   }
                 } catch (e) {}
               }
             }
           } catch (e) {
-            await new Promise(r => setTimeout(r, 2500));
+            await new Promise(r => setTimeout(r, 2000));
           }
         }
       })();
 
-      // 2. 高可靠短輪詢備援（防止部分 Wi-Fi 防火牆緩衝卡住長連線串流）
+      // 2. 高可靠短輪詢備援（放寬至 30s 容忍裝置時鐘誤差，並靠 msgId 去重）
       setInterval(async () => {
         try {
-          const pollResp = await fetch(`${baseTopicUrl}?poll=1&since=10s`, { cache: 'no-store' });
+          const pollResp = await fetch(`${baseTopicUrl}?poll=1&since=30s`, { cache: 'no-store' });
           if (!pollResp.ok) return;
           const text = await pollResp.text();
           if (!text) return;
-          text.split('\n').forEach(line => {
-            if (!line.trim()) return;
+          const lines = text.split('\n');
+          for (const line of lines) {
+            if (!line.trim()) continue;
             try {
               const envelope = JSON.parse(line);
-              if (envelope && envelope.event === 'message' && envelope.message) {
-                const inner = JSON.parse(envelope.message);
-                handleIncomingPhoneMessage(inner);
+              if (envelope && envelope.event === 'message') {
+                if (envelope.message) {
+                  const inner = JSON.parse(envelope.message);
+                  handleIncomingPhoneMessage(inner);
+                } else if (envelope.attachment && envelope.attachment.url) {
+                  const attResp = await fetch(envelope.attachment.url);
+                  const inner = await attResp.json();
+                  handleIncomingPhoneMessage(inner);
+                }
               }
             } catch (e) {}
-          });
+          }
         } catch (e) {}
-      }, 1500);
+      }, 1200);
     }
 
     function initHostMqttServer() {
@@ -2571,8 +2585,8 @@
     }
 
     function exportNormalizedSignatureDataUrl(srcCanvas) {
-      const targetW = 320;
-      const targetH = 136;
+      const targetW = 260;
+      const targetH = 110;
       const out = document.createElement('canvas');
       out.width = targetW;
       out.height = targetH;
@@ -2582,13 +2596,13 @@
 
       const sw = srcCanvas.width || targetW;
       const sh = srcCanvas.height || targetH;
-      const scale = Math.min((targetW - 18) / sw, (targetH - 14) / sh);
+      const scale = Math.min((targetW - 14) / sw, (targetH - 10) / sh);
       const dw = sw * scale;
       const dh = sh * scale;
       const dx = (targetW - dw) / 2;
       const dy = (targetH - dh) / 2;
       octx.drawImage(srcCanvas, dx, dy, dw, dh);
-      return out.toDataURL('image/jpeg', 0.68);
+      return out.toDataURL('image/jpeg', 0.62);
     }
 
     let pinBuffer = '';
@@ -2700,6 +2714,8 @@
       let mobNtfyController = null;
       let hostVerified = false;
       let helloTimer = null;
+      let pendingSignAckId = '';
+      let pendingSignAckResolver = null;
       const mobSeenIds = new Set();
       const toPhoneTopic = `cht_safety_game/${targetRoomId}/to_phone`;
       const fromPhoneTopic = `cht_safety_game/${targetRoomId}/from_phone`;
@@ -2713,8 +2729,9 @@
         try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
       }
 
-      function publishToHostAllChannels(payloadObj) {
-        const msgWithId = { ...payloadObj, msgId: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
+      function publishToHostAllChannels(payloadObj, fixedMsgId = '') {
+        const msgId = fixedMsgId || `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const msgWithId = { ...payloadObj, msgId };
         const raw = JSON.stringify(msgWithId);
         let anySent = false;
         try {
@@ -2735,7 +2752,7 @@
           method: 'POST',
           body: raw
         }).then(r => r.ok).catch(() => false);
-        return { anySent, httpPromise };
+        return { msgId, anySent, httpPromise };
       }
 
       function sendHelloToHost() {
@@ -2744,6 +2761,15 @@
 
       function handleHostMessage(msg) {
         if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'SIGN_RECEIVED_ACK') {
+          hostVerified = true;
+          statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
+          if (pendingSignAckId && (!msg.ackId || msg.ackId === pendingSignAckId) && typeof pendingSignAckResolver === 'function') {
+            pendingSignAckResolver(true);
+            pendingSignAckResolver = null;
+          }
+          return;
+        }
         if (msg.msgId) {
           if (mobSeenIds.has(msg.msgId)) return;
           mobSeenIds.add(msg.msgId);
@@ -2784,27 +2810,46 @@
                 const lines = buf.split('\n');
                 buf = lines.pop() || '';
                 for (const line of lines) {
-                if (!line.trim()) continue;
-                try {
-                  const envelope = JSON.parse(line);
-                  if (envelope && envelope.event === 'message') {
-                    if (envelope.message) {
-                      const inner = JSON.parse(envelope.message);
-                      handleHostMessage(inner);
-                    } else if (envelope.attachment && envelope.attachment.url) {
-                      const attResp = await fetch(envelope.attachment.url);
-                      const inner = await attResp.json();
-                      handleHostMessage(inner);
+                  if (!line.trim()) continue;
+                  try {
+                    const envelope = JSON.parse(line);
+                    if (envelope && envelope.event === 'message') {
+                      if (envelope.message) {
+                        const inner = JSON.parse(envelope.message);
+                        handleHostMessage(inner);
+                      } else if (envelope.attachment && envelope.attachment.url) {
+                        const attResp = await fetch(envelope.attachment.url);
+                        const inner = await attResp.json();
+                        handleHostMessage(inner);
+                      }
                     }
-                  }
-                } catch (e) {}
+                  } catch (e) {}
+                }
               }
-            }
-          } catch (e) {
-              await new Promise(r => setTimeout(r, 2500));
+            } catch (e) {
+              await new Promise(r => setTimeout(r, 2000));
             }
           }
         })();
+
+        // 手機端也補上 1.2 秒短輪詢，確保筆電回傳的 ACK 確認回條與開獎通知秒速收到
+        setInterval(async () => {
+          try {
+            const pollResp = await fetch(`${topicUrl}?poll=1&since=20s`, { cache: 'no-store' });
+            if (!pollResp.ok) return;
+            const text = await pollResp.text();
+            if (!text) return;
+            text.split('\n').forEach(line => {
+              if (!line.trim()) return;
+              try {
+                const envelope = JSON.parse(line);
+                if (envelope && envelope.event === 'message' && envelope.message) {
+                  handleHostMessage(JSON.parse(envelope.message));
+                }
+              } catch (e) {}
+            });
+          } catch (e) {}
+        }, 1200);
       }
 
       function initMobileConnections() {
@@ -2891,20 +2936,41 @@
         }
         const submitBtn = document.getElementById('btn-mob-submit');
         submitBtn.disabled = true;
-        submitBtn.textContent = '⏳ 正在傳送簽名...';
+        submitBtn.textContent = '⏳ 傳送中（等待筆電確認）...';
 
         try {
           const dataUrl = exportNormalizedSignatureDataUrl(canvas);
-          const { anySent, httpPromise } = publishToHostAllChannels({ type: 'SUBMIT_SIGN', dataUrl });
-          const httpOk = await httpPromise;
+          const signMsgId = `sign_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          pendingSignAckId = signMsgId;
 
-          if (!anySent && !httpOk) {
-            initMobileConnections();
-            showToast('網路不穩，已自動重連，請再按一次送出！', '🔄');
+          let confirmed = false;
+          const ackWaiter = new Promise(resolve => {
+            pendingSignAckResolver = (ok) => { confirmed = ok; resolve(ok); };
+          });
+
+          // 最多自動重試 5 次（每次間隔 1.2 秒），直到收到筆電回傳的 SIGN_RECEIVED_ACK 為止
+          for (let attempt = 1; attempt <= 5; attempt++) {
+            if (confirmed) break;
+            submitBtn.textContent = attempt === 1
+              ? '⏳ 傳送中（等待筆電確認）...'
+              : `⏳ 網路波動，自動重送第 ${attempt} 次...`;
+            publishToHostAllChannels({ type: 'SUBMIT_SIGN', dataUrl }, signMsgId);
+            await Promise.race([
+              ackWaiter,
+              new Promise(r => setTimeout(r, 1200))
+            ]);
+          }
+
+          pendingSignAckId = '';
+          pendingSignAckResolver = null;
+
+          if (!confirmed) {
+            showToast('⚠️ 尚未收到筆電確認，簽名已為您保留，請再按一次送出！', '⚠️');
             return;
           }
+
           statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
-          showToast('✅ 簽名已成功傳送至筆電！', '🎉');
+          showToast('✅ 筆電已確認收到簽名並存檔！', '🎉');
           prizeTitleEl.textContent = '✅ 已送出簽名！等待下一位得獎者...';
           const ctx = canvas.getContext('2d');
           ctx.clearRect(0, 0, canvas.width, canvas.height);
