@@ -211,6 +211,8 @@
     .btn-prize { background: #fce7f3; color: #be185d; border: 1.5px solid #f9a8d4; }
     .btn-phone-pad { background: #ecfeff; color: #0e7490; border: 1.5px solid #67e8f9; }
     .btn-phone-pad.connected { background: #d1fae5; color: #065f46; border-color: #34d399; }
+    .btn-sign-toggle { background: #eff6ff; color: #1d4ed8; border: 1.5px solid #93c5fd; }
+    .btn-sign-toggle.off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
     .btn-ai { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
     .btn-import { background: #dcfce7; color: #15803d; border: 1.5px solid #86efac; }
     .btn-sample { background: #f1f5f9; color: #334155; border: 1.5px solid #cbd5e1; }
@@ -1095,6 +1097,9 @@
           <button id="btn-prize-settings" type="button" class="btn-pill btn-prize">
             <span>🎁</span><span>抽獎品</span>
           </button>
+          <button id="btn-sign-toggle" type="button" class="btn-pill btn-sign-toggle" title="切換抽獎後是否需要電子手寫簽名（關閉時改用紙本簽到表即可）">
+            <span id="sign-toggle-icon">✍️</span><span id="sign-toggle-label">簽名開</span>
+          </button>
           <button id="btn-phone-pad" type="button" class="btn-pill btn-phone-pad" title="用手機掃描 QR Code 變身無線手寫簽名板">
             <span id="phone-pad-icon">📱</span><span id="phone-pad-label">手機簽名板</span>
           </button>
@@ -1879,6 +1884,7 @@
     let isTimedOut = false;
     let soundEnabled = true;
     let ttsEnabled = true;
+    let signatureEnabled = true;
     let ttsRate = 1.0;
     let isSpeakingNow = false;
     let cachedZhVoice = null;
@@ -1994,6 +2000,7 @@
           challengeSeconds,
           soundEnabled,
           ttsEnabled,
+          signatureEnabled,
           ttsRate,
           eventConfig
         }));
@@ -2043,6 +2050,7 @@
           }
           if (typeof data.soundEnabled === 'boolean') soundEnabled = data.soundEnabled;
           if (typeof data.ttsEnabled === 'boolean') ttsEnabled = data.ttsEnabled;
+          if (typeof data.signatureEnabled === 'boolean') signatureEnabled = data.signatureEnabled;
           if ([0.85, 1.0, 1.15].includes(Number(data.ttsRate))) ttsRate = Number(data.ttsRate);
           if (data.eventConfig) {
             eventConfig = {
@@ -2112,11 +2120,11 @@
           osc.frequency.setValueAtTime(f, ctx.currentTime + i * step);
           g.gain.setValueAtTime(0.001, ctx.currentTime + i * step);
           g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + i * step + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * step + step + 0.16);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * step + 0.25);
           osc.connect(g);
           g.connect(ctx.destination);
           osc.start(ctx.currentTime + i * step);
-          osc.stop(ctx.currentTime + i * step + step + 0.18);
+          osc.stop(ctx.currentTime + i * step + 0.27);
         });
       } catch (e) {}
     }
@@ -2310,11 +2318,11 @@
       }
     }
 
-    // ==================== 6. 💻 筆電主機 ＋ 📱 手機無線手寫簽名板（安全雙通道同步引擎，零報錯、跨網域穿透） ====================
+    // ==================== 6. 💻 筆電主機 ＋ 📱 手機無線手寫簽名板（優先走標準 HTTPS 443 埠穿透企業防火牆） ====================
     const MQTT_BROKERS = [
+      'wss://broker.hivemq.com:443/mqtt',
       'wss://broker.emqx.io:8084/mqtt',
-      'wss://broker.hivemq.com:8884/mqtt',
-      'wss://test.mosquitto.org:8081/mqtt'
+      'wss://broker.hivemq.com:8884/mqtt'
     ];
     let hostMqttClient = null;
     let hostBroadcastChannel = null;
@@ -2903,22 +2911,27 @@
       }
       prevBox.style.display = 'none';
       localArea.style.display = 'block';
-      signSec.style.display = 'block';
 
-      activePendingPrize = {
-        prizeName: wonSlot.name,
-        prizeIcon: wonSlot.icon || '🎁'
-      };
-      publishToPhone({
-        type: 'REQUEST_SIGN',
-        prizeName: wonSlot.name,
-        prizeIcon: wonSlot.icon || '🎁'
-      });
+      if (signatureEnabled) {
+        signSec.style.display = 'block';
+        activePendingPrize = {
+          prizeName: wonSlot.name,
+          prizeIcon: wonSlot.icon || '🎁'
+        };
+        publishToPhone({
+          type: 'REQUEST_SIGN',
+          prizeName: wonSlot.name,
+          prizeIcon: wonSlot.icon || '🎁'
+        });
 
-      if (hostPhoneConnected) {
-        updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已連線！');
+        if (hostPhoneConnected) {
+          updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已連線！');
+        } else {
+          updatePhonePadStatusUI(false, '📡 通道已就緒！等待手機掃描 QR Code 連線...');
+        }
       } else {
-        updatePhonePadStatusUI(false, '📡 通道已就緒！等待手機掃描 QR Code 連線...');
+        signSec.style.display = 'none';
+        activePendingPrize = null;
       }
 
       isBonusAnimating = false;
@@ -3097,122 +3110,188 @@
 
       document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
       document.getElementById('sound-label').textContent = soundEnabled ? '音效開' : '音效關';
+
+      const signBtn = document.getElementById('btn-sign-toggle');
+      const phoneBtn = document.getElementById('btn-phone-pad');
+      if (signBtn) {
+        signBtn.classList.toggle('off', !signatureEnabled);
+        document.getElementById('sign-toggle-icon').textContent = signatureEnabled ? '✍️' : '📝';
+        document.getElementById('sign-toggle-label').textContent = signatureEnabled ? '簽名開' : '簽名關';
+      }
+      if (phoneBtn) {
+        phoneBtn.style.display = signatureEnabled ? 'inline-flex' : 'none';
+      }
     }
 
     function renderQuestion() {
-      const gate = document.getElementById('challenge-gate-overlay');
-      const inner = document.getElementById('quiz-content-inner');
+      const gateOverlay = document.getElementById('challenge-gate-overlay');
+      const innerContent = document.getElementById('quiz-content-inner');
+      const themeBadge = document.getElementById('question-theme-badge');
+      const statusBadge = document.getElementById('question-status-badge');
       const qText = document.getElementById('question-text');
-      const optBox = document.getElementById('options-container');
+      const optsContainer = document.getElementById('options-container');
       const fbArea = document.getElementById('feedback-area');
-      const readBtn = document.getElementById('btn-read-aloud');
-      const rateBtn = document.getElementById('btn-tts-rate');
+      const btnRead = document.getElementById('btn-read-aloud');
+      const btnRate = document.getElementById('btn-tts-rate');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+
+      const pos = questionOrder.indexOf(currentIndex);
+      if (btnPrev) btnPrev.disabled = pos <= 0;
+      if (btnNext) btnNext.disabled = getNextUnansweredInOrder() < 0;
 
       if (currentIndex < 0 || !QUESTIONS[currentIndex]) {
-        gate.classList.add('hidden');
-        inner.classList.remove('quiz-content-blurred');
-        readBtn.style.display = 'none';
-        rateBtn.style.display = 'none';
-        updateDynamicBackground(0);
-        qText.textContent = '🎉 目前所選主題的題目已全部挑戰完成！';
-        optBox.innerHTML = `
-          <div style="padding:20px;text-align:center;background:#f0fdf4;border:2px dashed #22c55e;border-radius:18px;">
-            <div style="font-size:42px;margin-bottom:6px;">🏆</div>
-            <div style="font-size:16px;font-weight:900;color:#15803d;margin-bottom:10px;">
-              可切換其他主題繼續闖關，或點擊上方「🔄 取消全部答案」重新挑戰！
+        gateOverlay.classList.add('hidden');
+        innerContent.classList.remove('quiz-content-blurred');
+        if (btnRead) btnRead.style.display = 'none';
+        if (btnRate) btnRate.style.display = 'none';
+        themeBadge.textContent = '🎉 全部挑戰完成';
+        statusBadge.textContent = '全數通關';
+        statusBadge.style.background = '#d1fae5';
+        statusBadge.style.color = '#065f46';
+        qText.textContent = '太厲害了！目前所選主題的題目已全部挑戰完成！';
+        optsContainer.innerHTML = '';
+        fbArea.classList.remove('hidden');
+        fbArea.innerHTML = `
+          <div class="feedback-box animate-pop-in">
+            <div style="font-size:38px;">🏆</div>
+            <div style="flex:1;">
+              <span class="feedback-badge">🌟 恭喜通關</span>
+              <p class="feedback-tip">可切換上方其他主題分頁繼續挑戰，或由主持人按「🎬 活動正式開始」重新開始！</p>
             </div>
           </div>
         `;
-        fbArea.classList.add('hidden');
         return;
       }
 
+      updateDynamicBackground(currentIndex);
       const q = QUESTIONS[currentIndex];
       const st = userStates[currentIndex];
       const meta = getThemeMeta(q.theme);
-      updateDynamicBackground(currentIndex);
 
-      const themeBadge = document.getElementById('question-theme-badge');
-      themeBadge.textContent = `${meta.icon} ${meta.name}`;
+      themeBadge.textContent = `${meta.icon} ${meta.name}（第 ${currentIndex + 1} 題）`;
       themeBadge.style.background = meta.badgeBg;
       themeBadge.style.color = meta.badgeColor;
 
-      const statusBadge = document.getElementById('question-status-badge');
-      if (st.status === 'correct') { statusBadge.textContent = '⭐ 已答對'; statusBadge.style.background = '#dcfce7'; statusBadge.style.color = '#15803d'; }
-      else if (st.status === 'wrong') { statusBadge.textContent = '💡 已作答'; statusBadge.style.background = '#ffedd5'; statusBadge.style.color = '#c2410c'; }
-      else { statusBadge.textContent = '尚未作答'; statusBadge.style.background = '#f1f5f9'; statusBadge.style.color = '#64748b'; }
+      if (st.status === 'correct') {
+        statusBadge.textContent = '⭐ 已答對';
+        statusBadge.style.background = '#d1fae5';
+        statusBadge.style.color = '#065f46';
+      } else if (st.status === 'wrong') {
+        statusBadge.textContent = '💡 已作答（答錯）';
+        statusBadge.style.background = '#ffedd5';
+        statusBadge.style.color = '#9a3412';
+      } else if (isTimedOut) {
+        statusBadge.textContent = '⏰ 時間到';
+        statusBadge.style.background = '#ffe4e6';
+        statusBadge.style.color = '#be123c';
+      } else {
+        statusBadge.textContent = '尚未作答';
+        statusBadge.style.background = '#f1f5f9';
+        statusBadge.style.color = '#64748b';
+      }
 
       if (!isChallengeStarted && st.status === 'unanswered') {
-        gate.classList.remove('hidden');
-        inner.classList.add('quiz-content-blurred');
-        readBtn.style.display = 'none';
-        rateBtn.style.display = 'none';
+        gateOverlay.classList.remove('hidden');
+        innerContent.classList.add('quiz-content-blurred');
+        if (btnRead) btnRead.style.display = 'none';
+        if (btnRate) btnRate.style.display = 'none';
       } else {
-        gate.classList.add('hidden');
-        inner.classList.remove('quiz-content-blurred');
-        readBtn.style.display = 'inline-flex';
-        rateBtn.style.display = 'inline-flex';
+        gateOverlay.classList.add('hidden');
+        innerContent.classList.remove('quiz-content-blurred');
+        if (btnRead) btnRead.style.display = 'inline-flex';
+        if (btnRate) btnRate.style.display = 'inline-flex';
         updateReadAloudUI();
       }
 
       qText.textContent = q.q;
       const order = optionOrders[currentIndex] || [0, 1, 2];
-      const labels = ['A', 'B', 'C'];
-      optBox.innerHTML = '';
+      const letters = ['A', 'B', 'C'];
+      optsContainer.innerHTML = '';
 
       order.forEach((origIdx, dispIdx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        let cls = 'option-btn';
-        let rightIcon = '';
+        btn.className = 'option-btn';
+        const isLocked = st.status !== 'unanswered' || isTimedOut;
+        btn.disabled = isLocked;
+
+        let rightTag = '';
         if (st.status !== 'unanswered') {
-          if (origIdx === q.answer) { cls += ' opt-correct'; rightIcon = '<span>🎉</span>'; }
-          else if (st.selectedOption === origIdx) { cls += ' opt-wrong'; rightIcon = '<span>💡</span>'; }
+          if (origIdx === q.answer) {
+            btn.classList.add('opt-correct');
+            rightTag = '<span style="font-size:18px;">✅</span>';
+          } else if (origIdx === st.selectedOption) {
+            btn.classList.add('opt-wrong');
+            rightTag = '<span style="font-size:18px;">❌</span>';
+          }
         }
-        btn.className = cls;
-        btn.disabled = st.status !== 'unanswered';
+
         btn.innerHTML = `
           <div style="display:flex;align-items:center;gap:12px;">
-            <span class="opt-letter">${labels[dispIdx]}</span>
+            <span class="opt-letter">${letters[dispIdx]}</span>
             <span>${q.options[origIdx]}</span>
           </div>
-          ${rightIcon}
+          ${rightTag}
         `;
         btn.addEventListener('click', () => handleSelectOption(origIdx));
-        optBox.appendChild(btn);
+        optsContainer.appendChild(btn);
       });
 
+      const hasNext = getNextUnansweredInOrder() >= 0;
       if (st.status === 'correct') {
         fbArea.classList.remove('hidden');
+        const canOpenBonus = getTotalRemainingPrizes() > 0;
         fbArea.innerHTML = `
           <div class="feedback-box animate-pop-in">
-            <div style="font-size:36px;">🏆</div>
-            <div style="flex:1;">
-              <span class="feedback-badge">🎉 答對了！守護成功！</span>
+            <div style="font-size:36px;line-height:1;">🎉</div>
+            <div style="flex:1;min-width:0;">
+              <span class="feedback-badge">🌟 答對了！安全小達人</span>
               <p class="feedback-tip">${q.tip}</p>
             </div>
-            ${getTotalRemainingPrizes() > 0 ? `<button type="button" id="btn-reopen-bonus" class="feedback-next-btn" style="background:#f59e0b;">🎁 開啟開獎與簽名</button>` : ''}
-            <button type="button" id="btn-inline-next" class="feedback-next-btn">下一題 ➡️</button>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              ${canOpenBonus ? `<button type="button" id="btn-reopen-bonus" class="feedback-next-btn" style="background:#f59e0b;">🎁 開啟驚喜獎品</button>` : ''}
+              ${hasNext ? `<button type="button" id="btn-inline-next" class="feedback-next-btn">挑戰下一題 ➡️</button>` : ''}
+            </div>
           </div>
         `;
-        const bReopen = document.getElementById('btn-reopen-bonus');
-        if (bReopen) bReopen.addEventListener('click', () => openBonusStageModal(false));
-        const bNext = document.getElementById('btn-inline-next');
-        if (bNext) bNext.addEventListener('click', goToNextQuestion);
-      } else if (st.status === 'wrong' || isTimedOut) {
+        const reopenBtn = document.getElementById('btn-reopen-bonus');
+        if (reopenBtn) reopenBtn.addEventListener('click', () => openBonusStageModal(false));
+        const nextInline = document.getElementById('btn-inline-next');
+        if (nextInline) nextInline.addEventListener('click', goToNextQuestion);
+      } else if (st.status === 'wrong') {
         fbArea.classList.remove('hidden');
         fbArea.innerHTML = `
           <div class="feedback-box feedback-wrong animate-gentle-shake">
-            <div style="font-size:36px;">💡</div>
-            <div style="flex:1;">
-              <span class="feedback-badge" style="background:#fb923c;color:#fff;">${isTimedOut ? '⏰ 時間到囉！' : '💡 正確觀念解析'}</span>
+            <div style="font-size:36px;line-height:1;">💡</div>
+            <div style="flex:1;min-width:0;">
+              <span class="feedback-badge" style="background:#fb923c;color:#fff;">安全小提醒</span>
               <p class="feedback-tip">${q.tip}</p>
             </div>
-            <button type="button" id="btn-inline-next" class="feedback-next-btn">下一題 ➡️</button>
+            ${hasNext ? `<button type="button" id="btn-inline-next" class="feedback-next-btn">挑戰下一題 ➡️</button>` : ''}
           </div>
         `;
-        const bNext = document.getElementById('btn-inline-next');
-        if (bNext) bNext.addEventListener('click', goToNextQuestion);
+        const nextInline = document.getElementById('btn-inline-next');
+        if (nextInline) nextInline.addEventListener('click', goToNextQuestion);
+      } else if (isTimedOut) {
+        fbArea.classList.remove('hidden');
+        fbArea.innerHTML = `
+          <div class="feedback-box feedback-wrong animate-gentle-shake" style="border-color:#fb7185;background:linear-gradient(135deg,#fff1f2,#fffbeb);">
+            <div style="font-size:36px;line-height:1;">⏰</div>
+            <div style="flex:1;min-width:0;">
+              <span class="feedback-badge" style="background:#f43f5e;color:#fff;">⏰ ${challengeSeconds} 秒時間到囉！</span>
+              <p class="feedback-tip">差一點點就答出來了！要再給自己 ${challengeSeconds} 秒思考一次，還是挑戰下一題呢？</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" id="btn-retry-timer" class="feedback-next-btn" style="background:#f59e0b;">🔄 重新倒數</button>
+              ${hasNext ? `<button type="button" id="btn-inline-next" class="feedback-next-btn">挑戰下一題 ➡️</button>` : ''}
+            </div>
+          </div>
+        `;
+        const retryBtn = document.getElementById('btn-retry-timer');
+        if (retryBtn) retryBtn.addEventListener('click', startChallengeCountdown);
+        const nextInline = document.getElementById('btn-inline-next');
+        if (nextInline) nextInline.addEventListener('click', goToNextQuestion);
       } else {
         fbArea.classList.add('hidden');
         fbArea.innerHTML = '';
@@ -3834,6 +3913,15 @@
         saveProgress();
         renderStats();
         showToast(soundEnabled ? '已開啟音效' : '已關閉音效', soundEnabled ? '🔊' : '🔇');
+      });
+      document.getElementById('btn-sign-toggle').addEventListener('click', () => {
+        signatureEnabled = !signatureEnabled;
+        saveProgress();
+        renderStats();
+        showToast(
+          signatureEnabled ? '✍️ 已開啟電子手寫簽名功能' : '📝 已關閉電子簽名（抽完獎改用紙本簽到表即可）',
+          signatureEnabled ? '✍️' : '📝'
+        );
       });
       document.getElementById('btn-fullscreen').addEventListener('click', async () => {
         try {
