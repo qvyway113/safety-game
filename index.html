@@ -2014,6 +2014,7 @@
     let ttsRate = 1.0;
     let isSpeakingNow = false;
     let currentSpokenQuestionNormalized = ''; // 記錄正在朗讀的題目文字，避免題目本身含有數字時誤觸
+    let voiceInterruptedByUser = false; // 標記是否被參加者在唸題目途中插話中斷
     let cachedZhVoice = null;
     let audioCtx = null;
 
@@ -2337,37 +2338,64 @@
       try {
         window.speechSynthesis.cancel();
         window.speechSynthesis.resume();
+        voiceInterruptedByUser = false;
         const q = QUESTIONS[currentIndex];
-        // 嚴格只朗讀題目本文（絕不唸選項與答案），唸完只講「請作答」
-        const cleanQuestionText = String(q.q || '').trim().replace(/[？?。！!]+$/g, '');
-        const speech = `${cleanQuestionText}。請作答`;
-        currentSpokenQuestionNormalized = speech.replace(/[\s\n，。！？、,.!?：:]/g, '').toUpperCase();
-        const utter = new SpeechSynthesisUtterance(speech);
-        utter.lang = 'zh-TW';
-        utter.rate = ttsRate;
-        utter.volume = 1.0;
-        const v = cachedZhVoice || pickBestZhVoice();
-        if (v) utter.voice = v;
-        utter.onstart = () => {
+        // 完整朗讀整道題目（保留完整語意與標點，不唸任何選項與答案），唸完完整題目後接著說「請作答」
+        const fullQuestionText = String(q.q || '').trim();
+        const questionUtter = new SpeechSynthesisUtterance(fullQuestionText);
+        const answerPromptUtter = new SpeechSynthesisUtterance('請作答');
+
+        currentSpokenQuestionNormalized = `${fullQuestionText}請作答`
+          .replace(/[\s\n，。！？、,.!?：:]/g, '')
+          .toUpperCase();
+
+        const zhVoice = cachedZhVoice || pickBestZhVoice();
+        [questionUtter, answerPromptUtter].forEach(u => {
+          u.lang = 'zh-TW';
+          u.rate = ttsRate;
+          u.volume = 1.0;
+          if (zhVoice) u.voice = zhVoice;
+        });
+
+        questionUtter.onstart = () => {
           isSpeakingNow = true;
           updateReadAloudUI();
         };
-        utter.onend = () => {
+        questionUtter.onend = () => {
+          // 只有當題目完整唸完且未被參加者插話中斷時，才接著唸出「請作答」
+          if (!voiceInterruptedByUser && ttsEnabled && isSpeakingNow) {
+            try {
+              window.speechSynthesis.resume();
+              window.speechSynthesis.speak(answerPromptUtter);
+            } catch (e) {}
+          }
+        };
+        questionUtter.onerror = () => {
+          if (!voiceInterruptedByUser) {
+            isSpeakingNow = false;
+            currentSpokenQuestionNormalized = '';
+            updateReadAloudUI();
+          }
+        };
+
+        answerPromptUtter.onend = () => {
           isSpeakingNow = false;
           currentSpokenQuestionNormalized = '';
           updateReadAloudUI();
         };
-        utter.onerror = () => {
+        answerPromptUtter.onerror = () => {
           isSpeakingNow = false;
           currentSpokenQuestionNormalized = '';
           updateReadAloudUI();
         };
+
         isSpeakingNow = true;
         updateReadAloudUI();
         setTimeout(() => {
+          if (voiceInterruptedByUser) return;
           try {
             window.speechSynthesis.resume();
-            window.speechSynthesis.speak(utter);
+            window.speechSynthesis.speak(questionUtter);
           } catch (err) {}
         }, 120);
       } catch (e) {}
@@ -3922,11 +3950,11 @@
           <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
             <span style="font-size:28px;line-height:1;">🎙️</span>
             <div style="min-width:0;">
-              <div style="font-size:15px;font-weight:900;color:#1e3a8a;">
-                您選擇了【${letter}：${optText}】，確定嗎？
+              <div style="font-size:15.5px;font-weight:900;color:#1e3a8a;">
+                是否確定選擇這個答案？【${letter}：${optText}】
               </div>
               <div style="font-size:12.5px;font-weight:800;color:#475569;margin-top:2px;">
-                請直接說出「<strong>確定</strong>」送出答案，或說「<strong>重選</strong>」／改喊「<strong>1號答案 / 2號答案 / 3號答案</strong>」！
+                請說出「<strong>確定</strong>」送出答案，或說「<strong>重選</strong>」／改喊「<strong>1號答案 / 2號答案 / 3號答案</strong>」！
               </div>
             </div>
           </div>
@@ -3954,6 +3982,7 @@
       const st = userStates[currentIndex];
       if (!isChallengeStarted || st.status !== 'unanswered' || isTimedOut) return;
 
+      voiceInterruptedByUser = true;
       stopSpeech();
       pendingVoiceDispIdx = dispIdx;
       playCountdownBeep(false);
@@ -3961,15 +3990,18 @@
       syncVoiceRecognitionState();
 
       const letters = ['1號答案', '2號答案', '3號答案'];
-      showToast(`🎙️ 聽到 ${letters[dispIdx]}！確定嗎？請說「確定」`, '🎙️');
-    }
-
-    function confirmPendingVoiceAnswer() {
-      if (pendingVoiceDispIdx === null || currentIndex < 0) return;
-      const order = optionOrders[currentIndex] || [0, 1, 2];
-      const origIdx = order[pendingVoiceDispIdx];
-      if (typeof origIdx === 'number') {
-        handleSelectOption(origIdx);
+      showToast(`🎙️ 聽到 ${letters[dispIdx]}！是否確定選擇這個答案？請說「確定」`, '🎙️');
+      if (ttsEnabled && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.resume();
+          const askUtter = new SpeechSynthesisUtterance(`是否確定選擇這個答案？`);
+          askUtter.lang = 'zh-TW';
+          askUtter.rate = 1.05;
+          const v = cachedZhVoice || pickBestZhVoice();
+          if (v) askUtter.voice = v;
+          window.speechSynthesis.speak(askUtter);
+        } catch (e) {}
       }
     }
 
@@ -4159,6 +4191,7 @@
         // 只要參加者一開口說話（即使正在唸題目），立刻切斷喇叭朗讀把通道讓給麥克風，確保唸題目中間也能隨時搶答！
         voiceRecognition.onspeechstart = () => {
           if (isSpeakingNow && isChallengeStarted && currentIndex >= 0 && userStates[currentIndex]?.status === 'unanswered') {
+            voiceInterruptedByUser = true;
             stopSpeech();
             if (hudText) hudText.textContent = '🎙️ 偵測到您開口搶答，已暫停朗讀，請說出「1號答案 / 2號答案 / 3號答案」...';
           }
@@ -4203,6 +4236,7 @@
               startChallengeCountdown();
               break;
             } else if (cmd.action === 'PICK') {
+              voiceInterruptedByUser = true;
               stopSpeech();
               if (pendingVoiceDispIdx !== cmd.dispIdx) {
                 voiceActionCooldownUntil = Date.now() + 650;
