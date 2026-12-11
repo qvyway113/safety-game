@@ -1299,7 +1299,7 @@
             <span>🚀</span><span id="gate-btn-label">開始挑戰（倒數 30 秒）</span>
           </button>
           <div id="gate-voice-hint" style="display:none;font-size:13px;font-weight:900;color:#b91c1c;background:#fee2e2;border:1.5px solid #fca5a5;padding:4px 12px;border-radius:999px;">
-            🎙️ 聲控聆聽中：可直接說「開始挑戰」進入題目！
+            🎙️ 聲控聆聽中：可直接說「開始挑戰」進入本題，或說「下一題」隨機換題！
           </div>
         </div>
 
@@ -2294,6 +2294,32 @@
       }
       if (rateBtn) {
         rateBtn.textContent = ttsRate <= 0.9 ? '🐢 慢速 0.85x' : (ttsRate >= 1.1 ? '🐇 快速 1.15x' : '🎙️ 標準 1.0x');
+      }
+    }
+
+    function getNextUnansweredInOrder(excludeIdx = -1) {
+      const candidates = [];
+      for (let i = 0; i < questionOrder.length; i++) {
+        const idx = questionOrder[i];
+        if (userStates[idx] && userStates[idx].status === 'unanswered') {
+          candidates.push(idx);
+        }
+      }
+      if (candidates.length === 0) return -1;
+      const filtered = candidates.filter(idx => idx !== excludeIdx);
+      const pool = filtered.length > 0 ? filtered : candidates;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function goToNextQuestion() {
+      const prevIdx = currentIndex;
+      const nextIdx = getNextUnansweredInOrder(prevIdx);
+      currentIndex = nextIdx >= 0 ? nextIdx : -1;
+      resetChallengeGate();
+      renderAll();
+      if (currentIndex >= 0 && currentIndex !== prevIdx) {
+        const meta = getThemeMeta(QUESTIONS[currentIndex].theme);
+        showToast(`🎲 已隨機切換至【${meta.icon} ${meta.name}】新題目！`, '🎲');
       }
     }
 
@@ -3978,15 +4004,15 @@
           if (/3號|三號|參號|第三個|右邊|右/.test(text)) {
             return { action: 'PICK_CHEST', chestIdx: 2 };
           }
-        } else {
-          if (/下一|下題|下個|繼續|換|跳題|過關/.test(text)) {
-            return { action: 'NEXT_QUESTION' };
-          }
+          return null;
+        }
+        if (/下一|下題|下個|繼續|換|跳題|完成/.test(text)) {
+          return { action: 'NEXT_QUESTION' };
         }
         return null;
       }
 
-      // 2. 若目前在「開始挑戰」準備遮罩畫面
+      // 2. 若目前在「開始挑戰」準備遮罩畫面（支援說「開始挑戰」或說「下一題」隨機換一題）
       if (
         currentIndex >= 0 &&
         QUESTIONS[currentIndex] &&
@@ -3995,6 +4021,9 @@
       ) {
         if (/開始挑戰|開始|挑戰|揭曉|出題/.test(text)) {
           return { action: 'START_CHALLENGE' };
+        }
+        if (/下一|下題|下個|換題|換一題|跳題/.test(text)) {
+          return { action: 'NEXT_QUESTION' };
         }
         return null;
       }
@@ -4099,7 +4128,7 @@
             livePill.textContent = '🎙️ 請說「1 號 / 2 號 / 3 號」選獎箱...';
           }
         } else if (!isChallengeStarted && userStates[currentIndex]?.status === 'unanswered') {
-          livePill.textContent = '🎙️ 請說「開始挑戰」進入題目...';
+          livePill.textContent = '🎙️ 請說「開始挑戰」或「下一題」隨機換題...';
         } else if (userStates[currentIndex]?.status !== 'unanswered' || isTimedOut) {
           livePill.textContent = '🎙️ 可說「下一題」繼續...';
         } else {
