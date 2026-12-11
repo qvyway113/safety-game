@@ -2013,7 +2013,7 @@
     let voiceActionCooldownUntil = 0; // 防止同一句語音重複連跳
     let ttsRate = 1.0;
     let isSpeakingNow = false;
-    let ignoreVoiceEchoUntil = 0; // 防止系統自己唸題目「1號答案」時被麥克風收音自觸發
+    let currentSpokenQuestionNormalized = ''; // 記錄正在朗讀的題目文字，避免題目本身含有數字時誤觸
     let cachedZhVoice = null;
     let audioCtx = null;
 
@@ -2326,7 +2326,7 @@
 
     function stopSpeech() {
       isSpeakingNow = false;
-      ignoreVoiceEchoUntil = Date.now() + 350;
+      currentSpokenQuestionNormalized = '';
       updateReadAloudUI();
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     }
@@ -2338,10 +2338,9 @@
         window.speechSynthesis.cancel();
         window.speechSynthesis.resume();
         const q = QUESTIONS[currentIndex];
-        const order = optionOrders[currentIndex] || [0, 1, 2];
-        // 朗讀台詞改唸「第一個選項 / 第二個選項 / 第三個選項」，絕不唸出「1號答案 / 2號答案 / 3號答案」，從根本避免喇叭回音觸發選答！
-        const labels = ['第一個選項', '第二個選項', '第三個選項'];
-        const speech = `${q.q}。` + order.map((oIdx, dIdx) => `${labels[dIdx]}：${q.options[oIdx]}`).join('。');
+        // 只朗讀題目本身，唸完後接「請作答」，節奏明快且完全避免選項回音干擾
+        const speech = `${q.q}。請作答！`;
+        currentSpokenQuestionNormalized = speech.replace(/[\s\n，。！？、,.!?：:]/g, '').toUpperCase();
         const utter = new SpeechSynthesisUtterance(speech);
         utter.lang = 'zh-TW';
         utter.rate = ttsRate;
@@ -2350,21 +2349,19 @@
         if (v) utter.voice = v;
         utter.onstart = () => {
           isSpeakingNow = true;
-          ignoreVoiceEchoUntil = Date.now() + 30000;
           updateReadAloudUI();
         };
         utter.onend = () => {
           isSpeakingNow = false;
-          ignoreVoiceEchoUntil = Date.now() + 650;
+          currentSpokenQuestionNormalized = '';
           updateReadAloudUI();
         };
         utter.onerror = () => {
           isSpeakingNow = false;
-          ignoreVoiceEchoUntil = Date.now() + 350;
+          currentSpokenQuestionNormalized = '';
           updateReadAloudUI();
         };
         isSpeakingNow = true;
-        ignoreVoiceEchoUntil = Date.now() + 30000;
         updateReadAloudUI();
         setTimeout(() => {
           try {
@@ -3374,10 +3371,6 @@
           utter.rate = 1.15;
           const v = cachedZhVoice || pickBestZhVoice();
           if (v) utter.voice = v;
-          utter.onstart = () => { ignoreVoiceEchoUntil = Date.now() + 4000; };
-          utter.onend = () => { ignoreVoiceEchoUntil = Date.now() + 350; };
-          utter.onerror = () => { ignoreVoiceEchoUntil = Date.now() + 200; };
-          ignoreVoiceEchoUntil = Date.now() + 4000;
           window.speechSynthesis.speak(utter);
         } catch (e) {}
       }
@@ -4164,7 +4157,6 @@
 
         voiceRecognition.onresult = (event) => {
           if (!voiceControlEnabled) return;
-          const synthBusy = ('speechSynthesis' in window) && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
             let combinedCandidates = '';
@@ -4174,9 +4166,18 @@
               }
             }
             const primaryText = (res[0] && res[0].transcript ? res[0].transcript : '').trim();
-            // 只要系統喇叭還在發聲（或剛唸完 650ms 內），一律視為系統朗讀，絕不誤判成使用者作答
-            if (isSpeakingNow || synthBusy || Date.now() < ignoreVoiceEchoUntil) {
-              if (hudText) hudText.textContent = '🔇 題目朗讀中（唸完後請說出「1號答案 / 2號答案 / 3號答案」）...';
+            const cleanHeard = primaryText.replace(/[\s，。！？、,.!?：:]/g, '').toUpperCase();
+            // 若聽到的整段句子只是正在朗讀的題目原句或「第一個選項／第二個選項／第三個選項」，則略過；一旦參加者開口喊「1號答案 / 2號答案 / 3號答案 / 選1」立刻插話搶答！
+            if (
+              isSpeakingNow &&
+              cleanHeard.length >= 3 &&
+              (
+                (currentSpokenQuestionNormalized && currentSpokenQuestionNormalized.includes(cleanHeard)) ||
+                /^(第一個選項|第二個選項|第三個選項)/.test(cleanHeard)
+              ) &&
+              !/(1號答案|2號答案|3號答案|一號答案|二號答案|三號答案|選1|選2|選3|選一|選二|選三)$/.test(cleanHeard)
+            ) {
+              if (hudText) hudText.textContent = '🗣️ 朗讀中（隨時可直接喊「1號答案 / 2號答案 / 3號答案」搶答）...';
               continue;
             }
             if (hudText && primaryText) {
