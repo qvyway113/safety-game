@@ -3241,7 +3241,10 @@
 
       renderBonusStage(modeObj);
       document.getElementById('bonus-stage-modal').classList.add('open');
+      // 階段切換防殘留：清空答題階段殘留的語音緩衝並設定 1.1 秒保護期，避免答題說的「2」帶入寶箱
+      voiceActionCooldownUntil = Date.now() + 1100;
       syncVoiceRecognitionState();
+      restartVoiceRecognitionSession();
     }
 
     function renderBonusStage(modeObj) {
@@ -3530,6 +3533,7 @@
           playTimeUpSound();
           renderQuestion();
           syncVoiceRecognitionState();
+          restartVoiceRecognitionSession();
         }
         updateTimerUI();
       }, 1000);
@@ -3860,6 +3864,7 @@
         saveProgress();
         renderAll();
         syncVoiceRecognitionState();
+        restartVoiceRecognitionSession();
       }
     }
 
@@ -3962,17 +3967,17 @@
               return { action: 'CANCEL_CHEST' };
             }
           }
-          if (/1|一|壹|左/.test(text)) {
+          if (/1號|一號|壹號|第一個|左邊|左/.test(text)) {
             return { action: 'PICK_CHEST', chestIdx: 0 };
           }
-          if (/2|二|貳|兩|中/.test(text)) {
+          if (/2號|二號|貳號|兩號|第二個|中間|中/.test(text)) {
             return { action: 'PICK_CHEST', chestIdx: 1 };
           }
-          if (/3|三|參|右/.test(text)) {
+          if (/3號|三號|參號|第三個|右邊|右/.test(text)) {
             return { action: 'PICK_CHEST', chestIdx: 2 };
           }
         } else {
-          if (/下一題|下一提|下一體|下一梯|下一替|下一期|下一集|下一局|下一條|下一個|下一位|下一關|下題|繼續|換題|換下|跳題|過關/.test(text)) {
+          if (/下一|下題|下個|繼續|換|跳題|過關/.test(text)) {
             return { action: 'NEXT_QUESTION' };
           }
         }
@@ -3998,7 +4003,7 @@
         QUESTIONS[currentIndex] &&
         (userStates[currentIndex].status !== 'unanswered' || isTimedOut)
       ) {
-        if (/下一題|下一提|下一體|下一梯|下一替|下一期|下一集|下一局|下一條|下一個|下一位|下一關|下題|繼續|換題|換下|跳題|過關/.test(text)) {
+        if (/下一|下題|下個|繼續|換|跳題|過關/.test(text)) {
           return { action: 'NEXT_QUESTION' };
         }
         if (isTimedOut && /重新倒數|再一次|重試/.test(text)) {
@@ -4039,7 +4044,7 @@
       }
       setTimeout(() => {
         if (voiceControlEnabled) syncVoiceRecognitionState();
-      }, 150);
+      }, 80);
     }
 
     function shouldVoiceRecognitionBeActive() {
