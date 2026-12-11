@@ -2338,8 +2338,9 @@
         window.speechSynthesis.cancel();
         window.speechSynthesis.resume();
         const q = QUESTIONS[currentIndex];
-        // 只朗讀題目本身，唸完後接「請作答」，節奏明快且完全避免選項回音干擾
-        const speech = `${q.q}。請作答！`;
+        // 嚴格只朗讀題目本身（不含任何選項項次與選項內容），唸完直接接「請作答！」
+        const cleanQuestionText = String(q.q || '').trim().replace(/[？?。！!]+$/g, '');
+        const speech = `${cleanQuestionText}？請作答！`;
         currentSpokenQuestionNormalized = speech.replace(/[\s\n，。！？、,.!?：:]/g, '').toUpperCase();
         const utter = new SpeechSynthesisUtterance(speech);
         utter.lang = 'zh-TW';
