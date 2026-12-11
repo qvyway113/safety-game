@@ -801,6 +801,18 @@
     .bonus-slot-card.cht-themed:hover:not(.locked) {
       border-color: #0068B7;
     }
+    .bonus-slot-number-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: #0f172a;
+      color: #fde047;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    }
     .bonus-slot-card.chosen {
       border-color: #10b981;
       background: linear-gradient(180deg, #fef9c3, #ecfdf5);
@@ -1247,6 +1259,9 @@
           <button id="btn-start-challenge" type="button" class="btn-start-challenge">
             <span>🚀</span><span id="gate-btn-label">開始挑戰（倒數 30 秒）</span>
           </button>
+          <div id="gate-voice-hint" style="display:none;font-size:13px;font-weight:900;color:#b91c1c;background:#fee2e2;border:1.5px solid #fca5a5;padding:4px 12px;border-radius:999px;">
+            🎙️ 聲控聆聽中：可直接說「開始挑戰」進入題目！
+          </div>
         </div>
 
         <div id="quiz-content-inner" class="quiz-content-blurred">
@@ -1311,6 +1326,9 @@
       <p id="bonus-stage-sub" style="margin:0;font-size:13px;font-weight:700;color:#64748b;">
         裡面藏著我們準備的驚喜好禮，快點擊你最有直覺的那一個！
       </p>
+      <div id="bonus-voice-hint" style="display:none;margin:6px auto 0;max-width:440px;font-size:13px;font-weight:900;color:#b91c1c;background:#fee2e2;border:1.5px solid #fca5a5;padding:4px 12px;border-radius:999px;">
+        🎙️ 聲控聆聽中：請說出「1 號」、「2 號」或「3 號」！
+      </div>
 
       <div id="chests-stage" class="bonus-stage-grid"></div>
 
@@ -3169,6 +3187,7 @@
 
       renderBonusStage(modeObj);
       document.getElementById('bonus-stage-modal').classList.add('open');
+      syncVoiceRecognitionState();
     }
 
     function renderBonusStage(modeObj) {
@@ -3178,9 +3197,10 @@
         const card = document.createElement('div');
         card.className = `bonus-slot-card ${modeObj.cht ? 'cht-themed' : ''}`;
         card.innerHTML = `
+          <span class="bonus-slot-number-tag">${idx + 1} 號</span>
           <div class="bonus-slot-svg">${buildModeSlotVisualSVG(modeObj.key, idx)}</div>
           <div class="bonus-slot-label">${modeObj.labels[idx] || `第 ${idx + 1} 號驚喜`}</div>
-          <div style="font-size:12px;font-weight:800;color:${modeObj.cht ? '#0068B7' : '#d97706'};">👆 點擊選擇</div>
+          <div style="font-size:12px;font-weight:800;color:${modeObj.cht ? '#0068B7' : '#d97706'};">👆 點擊或說「${idx + 1} 號」</div>
         `;
         card.addEventListener('click', () => handleBonusSlotPick(idx, modeObj));
         stage.appendChild(card);
@@ -3287,6 +3307,7 @@
       }
 
       isBonusAnimating = false;
+      syncVoiceRecognitionState();
     }
 
     // ==================== 8. 倒數計時與答題渲染 ====================
@@ -3375,6 +3396,7 @@
           stopTimer();
           playTimeUpSound();
           renderQuestion();
+          syncVoiceRecognitionState();
         }
         updateTimerUI();
       }, 1000);
@@ -3473,6 +3495,14 @@
         vcBtn.classList.toggle('listening', voiceControlEnabled);
         document.getElementById('voice-ctrl-icon').textContent = voiceControlEnabled ? '🎙️' : '🎤';
         document.getElementById('voice-ctrl-label').textContent = voiceControlEnabled ? '聲控開' : '聲控關';
+      }
+      const gateVoiceHint = document.getElementById('gate-voice-hint');
+      if (gateVoiceHint) {
+        gateVoiceHint.style.display = voiceControlEnabled ? 'inline-block' : 'none';
+      }
+      const bonusVoiceHint = document.getElementById('bonus-voice-hint');
+      if (bonusVoiceHint) {
+        bonusVoiceHint.style.display = voiceControlEnabled ? 'inline-block' : 'none';
       }
 
       document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
@@ -3796,7 +3826,57 @@
       const text = String(rawTranscript || '').trim().toUpperCase();
       if (!text) return null;
 
-      // 1. 若目前正處於「確定嗎？」等待確認狀態
+      const isBonusOpen = document.getElementById('bonus-stage-modal').classList.contains('open');
+
+      // 1. 若目前正開啟「開獎選寶箱」彈窗
+      if (isBonusOpen) {
+        if (!isChestOpenedForCurrent) {
+          if (/(?:第)?\s*(?:1|一|壹)\s*(?:號|個|座|台|顆|張|扇|盞|頂|格|根|隻|籠|支|塊)?|左邊|左側|左/.test(text)) {
+            return { action: 'PICK_CHEST', chestIdx: 0 };
+          }
+          if (/(?:第)?\s*(?:2|二|貳|兩)\s*(?:號|個|座|台|顆|張|扇|盞|頂|格|根|隻|籠|支|塊)?|中間|中央|中/.test(text)) {
+            return { action: 'PICK_CHEST', chestIdx: 1 };
+          }
+          if (/(?:第)?\s*(?:3|三|參)\s*(?:號|個|座|台|顆|張|扇|盞|頂|格|根|隻|籠|支|塊)?|右邊|右側|右/.test(text)) {
+            return { action: 'PICK_CHEST', chestIdx: 2 };
+          }
+        } else {
+          if (/下一題|繼續|挑戰下一題/.test(text)) {
+            return { action: 'NEXT_QUESTION' };
+          }
+        }
+        return null;
+      }
+
+      // 2. 若目前在「開始挑戰」準備遮罩畫面
+      if (
+        currentIndex >= 0 &&
+        QUESTIONS[currentIndex] &&
+        !isChallengeStarted &&
+        userStates[currentIndex].status === 'unanswered'
+      ) {
+        if (/開始挑戰|開始|挑戰|揭曉|出題/.test(text)) {
+          return { action: 'START_CHALLENGE' };
+        }
+        return null;
+      }
+
+      // 3. 若目前題目已答完（答對或答錯）或時間到，支援喊「下一題」或「重新倒數」
+      if (
+        currentIndex >= 0 &&
+        QUESTIONS[currentIndex] &&
+        (userStates[currentIndex].status !== 'unanswered' || isTimedOut)
+      ) {
+        if (/下一題|繼續|挑戰下一題/.test(text)) {
+          return { action: 'NEXT_QUESTION' };
+        }
+        if (isTimedOut && /重新倒數|再一次|重試/.test(text)) {
+          return { action: 'RETRY_TIMER' };
+        }
+        return null;
+      }
+
+      // 4. 若目前正處於「確定嗎？」等待確認狀態
       if (pendingVoiceDispIdx !== null) {
         if (/確定|確認|對|是|沒錯|送出|好|OK|YES/.test(text)) {
           return { action: 'CONFIRM' };
@@ -3806,7 +3886,7 @@
         }
       }
 
-      // 2. 辨識選項 A / B / C（支援「A」、「選A」、「答案A」、「第一個」、「一」等）
+      // 5. 辨識選項 A / B / C（支援「A」、「選A」、「答案A」、「第一個」、「一」等）
       if (/(?:選|答案|是|第)?\s*(?:A|EI|AY|欸|一|1)(?:\b|$|選項|個)/.test(text) || text === 'A' || text === '欸') {
         return { action: 'PICK', dispIdx: 0 };
       }
@@ -3819,15 +3899,28 @@
       return null;
     }
 
+    function shouldVoiceRecognitionBeActive() {
+      if (!voiceControlEnabled) return false;
+      const isBonusOpen = document.getElementById('bonus-stage-modal').classList.contains('open');
+      if (isBonusOpen) return true;
+      if (currentIndex >= 0 && QUESTIONS[currentIndex]) return true;
+      return false;
+    }
+
     function syncVoiceRecognitionState() {
       const livePill = document.getElementById('voice-live-status');
-      const shouldListen =
-        voiceControlEnabled &&
-        currentIndex >= 0 &&
-        QUESTIONS[currentIndex] &&
-        isChallengeStarted &&
-        userStates[currentIndex].status === 'unanswered' &&
-        !isTimedOut;
+      const gateVoiceHint = document.getElementById('gate-voice-hint');
+      const bonusVoiceHint = document.getElementById('bonus-voice-hint');
+      const isBonusOpen = document.getElementById('bonus-stage-modal').classList.contains('open');
+      const shouldListen = shouldVoiceRecognitionBeActive();
+
+      if (gateVoiceHint) gateVoiceHint.style.display = voiceControlEnabled ? 'inline-block' : 'none';
+      if (bonusVoiceHint) {
+        bonusVoiceHint.style.display = voiceControlEnabled ? 'inline-block' : 'none';
+        bonusVoiceHint.textContent = isChestOpenedForCurrent
+          ? '🎙️ 聲控聆聽中：可說「下一題」繼續挑戰！'
+          : '🎙️ 聲控聆聽中：請說出「1 號」、「2 號」或「3 號」（或左邊／中間／右邊）！';
+      }
 
       if (!shouldListen) {
         if (livePill) livePill.style.display = 'none';
@@ -3839,9 +3932,19 @@
 
       if (livePill) {
         livePill.style.display = 'inline-flex';
-        livePill.textContent = pendingVoiceDispIdx !== null
-          ? '🎙️ 請說「確定」或「重選」...'
-          : '🎙️ 聲控聆聽中（請說 A / B / C）...';
+        if (isBonusOpen) {
+          livePill.textContent = isChestOpenedForCurrent
+            ? '🎙️ 開獎完成（可說「下一題」）...'
+            : '🎙️ 請說「1 號 / 2 號 / 3 號」選獎箱...';
+        } else if (!isChallengeStarted && userStates[currentIndex]?.status === 'unanswered') {
+          livePill.textContent = '🎙️ 請說「開始挑戰」進入題目...';
+        } else if (userStates[currentIndex]?.status !== 'unanswered' || isTimedOut) {
+          livePill.textContent = '🎙️ 可說「下一題」繼續...';
+        } else {
+          livePill.textContent = pendingVoiceDispIdx !== null
+            ? '🎙️ 請說「確定」或「重選」...'
+            : '🎙️ 聲控聆聽中（請說 A / B / C）...';
+        }
       }
 
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3870,7 +3973,10 @@
             const cmd = parseVoiceCommand(transcript);
             if (!cmd) continue;
 
-            if (cmd.action === 'PICK') {
+            if (cmd.action === 'START_CHALLENGE') {
+              startChallengeCountdown();
+              break;
+            } else if (cmd.action === 'PICK') {
               if (pendingVoiceDispIdx !== cmd.dispIdx) {
                 promptVoiceOptionConfirm(cmd.dispIdx);
               }
@@ -3883,6 +3989,21 @@
               renderQuestion();
               syncVoiceRecognitionState();
               showToast('已取消選擇，請重新說出 A、B 或 C', '🔄');
+              break;
+            } else if (cmd.action === 'PICK_CHEST') {
+              const modeObj = BONUS_MODES[currentBonusModeIndex];
+              if (modeObj && !isChestOpenedForCurrent && !isBonusAnimating) {
+                handleBonusSlotPick(cmd.chestIdx, modeObj);
+              }
+              break;
+            } else if (cmd.action === 'NEXT_QUESTION' && res.isFinal) {
+              if (document.getElementById('bonus-stage-modal').classList.contains('open')) {
+                document.getElementById('bonus-stage-modal').classList.remove('open');
+              }
+              goToNextQuestion();
+              break;
+            } else if (cmd.action === 'RETRY_TIMER' && res.isFinal) {
+              startChallengeCountdown();
               break;
             }
           }
@@ -3900,17 +4021,9 @@
 
         voiceRecognition.onend = () => {
           isVoiceRecognizing = false;
-          // 若仍在答題狀態，自動無縫重啟持續聆聽
-          if (
-            voiceControlEnabled &&
-            currentIndex >= 0 &&
-            QUESTIONS[currentIndex] &&
-            isChallengeStarted &&
-            userStates[currentIndex].status === 'unanswered' &&
-            !isTimedOut
-          ) {
+          if (shouldVoiceRecognitionBeActive()) {
             setTimeout(() => {
-              if (!isVoiceRecognizing && voiceControlEnabled) {
+              if (!isVoiceRecognizing && shouldVoiceRecognitionBeActive()) {
                 try { voiceRecognition.start(); } catch (err) {}
               }
             }, 250);
@@ -4582,6 +4695,7 @@
 
       document.getElementById('btn-close-bonus-stage').addEventListener('click', () => {
         document.getElementById('bonus-stage-modal').classList.remove('open');
+        syncVoiceRecognitionState();
       });
       document.getElementById('btn-chest-next-q').addEventListener('click', () => {
         document.getElementById('bonus-stage-modal').classList.remove('open');
