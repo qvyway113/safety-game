@@ -2013,6 +2013,7 @@
     let voiceActionCooldownUntil = 0; // 防止同一句語音重複連跳
     let ttsRate = 1.0;
     let isSpeakingNow = false;
+    let ignoreVoiceEchoUntil = 0; // 防止系統自己唸題目「1號答案」時被麥克風收音自觸發
     let cachedZhVoice = null;
     let audioCtx = null;
 
@@ -2325,6 +2326,7 @@
 
     function stopSpeech() {
       isSpeakingNow = false;
+      ignoreVoiceEchoUntil = Date.now() + 350;
       updateReadAloudUI();
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     }
@@ -2345,12 +2347,24 @@
         utter.volume = 1.0;
         const v = cachedZhVoice || pickBestZhVoice();
         if (v) utter.voice = v;
-        utter.onstart = () => { isSpeakingNow = true; updateReadAloudUI(); };
-        utter.onend = () => { isSpeakingNow = false; updateReadAloudUI(); };
-        utter.onerror = () => { isSpeakingNow = false; updateReadAloudUI(); };
+        utter.onstart = () => {
+          isSpeakingNow = true;
+          ignoreVoiceEchoUntil = Date.now() + 25000;
+          updateReadAloudUI();
+        };
+        utter.onend = () => {
+          isSpeakingNow = false;
+          ignoreVoiceEchoUntil = Date.now() + 450;
+          updateReadAloudUI();
+        };
+        utter.onerror = () => {
+          isSpeakingNow = false;
+          ignoreVoiceEchoUntil = Date.now() + 250;
+          updateReadAloudUI();
+        };
         isSpeakingNow = true;
+        ignoreVoiceEchoUntil = Date.now() + 25000;
         updateReadAloudUI();
-        // 延遲 120ms 再 speak，避免 Chrome 在剛 cancel() 或切換頁面時靜默吞掉語音
         setTimeout(() => {
           try {
             window.speechSynthesis.resume();
@@ -3359,6 +3373,10 @@
           utter.rate = 1.15;
           const v = cachedZhVoice || pickBestZhVoice();
           if (v) utter.voice = v;
+          utter.onstart = () => { ignoreVoiceEchoUntil = Date.now() + 4000; };
+          utter.onend = () => { ignoreVoiceEchoUntil = Date.now() + 350; };
+          utter.onerror = () => { ignoreVoiceEchoUntil = Date.now() + 200; };
+          ignoreVoiceEchoUntil = Date.now() + 4000;
           window.speechSynthesis.speak(utter);
         } catch (e) {}
       }
@@ -3541,7 +3559,6 @@
       renderQuestion();
       updateTimerUI();
       if (ttsEnabled) speakCurrentQuestion(false);
-      // 延遲 350ms 再刷新麥克風，避免與 TTS 語音啟動瞬間搶佔音訊通道導致題目唸不出來
       setTimeout(() => {
         if (voiceControlEnabled) restartVoiceRecognitionSession();
       }, 350);
@@ -3565,21 +3582,6 @@
         }
         updateTimerUI();
       }, 1000);
-    }
-
-    function getNextUnansweredInOrder() {
-      for (let i = 0; i < questionOrder.length; i++) {
-        const idx = questionOrder[i];
-        if (userStates[idx] && userStates[idx].status === 'unanswered') return idx;
-      }
-      return -1;
-    }
-
-    function goToNextQuestion() {
-      const nextIdx = getNextUnansweredInOrder();
-      currentIndex = nextIdx >= 0 ? nextIdx : -1;
-      resetChallengeGate();
-      renderAll();
     }
 
     function renderThemeTabs() {
@@ -4053,14 +4055,14 @@
         }
       }
 
-      // 5. 優先辨識「1號答案 / 2號答案 / 3號答案」與「1號 / 2號 / 3號」，同時相容單講「1 / 2 / 3」
-      if (/1號答案|一號答案|壹號答案|1號|一號|壹號|1|一|壹/.test(text)) {
+      // 5. 必須說出「1號答案 / 2號答案 / 3號答案」或「1號 / 2號 / 3號」或「選1 / 選2 / 選3」（避免雜音單字誤觸）
+      if (/1號答案|一號答案|壹號答案|1號|一號|壹號|選1|選一|答案1|答案一/.test(text)) {
         return { action: 'PICK', dispIdx: 0 };
       }
-      if (/2號答案|二號答案|貳號答案|兩號答案|2號|二號|貳號|兩號|2|二|貳|兩/.test(text)) {
+      if (/2號答案|二號答案|貳號答案|兩號答案|2號|二號|貳號|兩號|選2|選二|選兩|答案2|答案二/.test(text)) {
         return { action: 'PICK', dispIdx: 1 };
       }
-      if (/3號答案|三號答案|參號答案|3號|三號|參號|3|三|參/.test(text)) {
+      if (/3號答案|三號答案|參號答案|3號|三號|參號|選3|選三|答案3|答案三/.test(text)) {
         return { action: 'PICK', dispIdx: 2 };
       }
       return null;
@@ -4163,7 +4165,6 @@
           if (!voiceControlEnabled) return;
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
-            // 同時檢查前 3 個候選辨識結果（maxAlternatives），快講「下一題」被辨識成任何同音詞都能秒命中
             let combinedCandidates = '';
             for (let alt = 0; alt < res.length; alt++) {
               if (res[alt] && res[alt].transcript) {
@@ -4171,6 +4172,11 @@
               }
             }
             const primaryText = (res[0] && res[0].transcript ? res[0].transcript : '').trim();
+            // 若系統喇叭正在唸題目（或剛唸完 450ms 內），忽略喇叭回音避免自己選自己唸的「1號答案」
+            if (isSpeakingNow || Date.now() < ignoreVoiceEchoUntil) {
+              if (hudText) hudText.textContent = '🔇 題目朗讀中（已自動防回音，唸完後請說話）...';
+              continue;
+            }
             if (hudText && primaryText) {
               hudText.textContent = `「${primaryText}」`;
             }
@@ -4186,7 +4192,6 @@
               startChallengeCountdown();
               break;
             } else if (cmd.action === 'PICK') {
-              // 只要偵測到選項（包含朗讀中途即時語音），立即停止朗讀並跳出「確定嗎？」
               stopSpeech();
               if (pendingVoiceDispIdx !== cmd.dispIdx) {
                 voiceActionCooldownUntil = Date.now() + 650;
