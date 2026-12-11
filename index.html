@@ -2008,6 +2008,7 @@
     let isVoiceRecognizing = false;
     let pendingVoiceDispIdx = null; // 0:A, 1:B, 2:C
     let pendingVoiceChestIdx = null; // 0:1號, 1:2號, 2:3號
+    let voiceActionCooldownUntil = 0; // 防止同一句語音重複連跳
     let ttsRate = 1.0;
     let isSpeakingNow = false;
     let cachedZhVoice = null;
@@ -3940,8 +3941,10 @@
     }
 
     function parseVoiceCommand(rawTranscript) {
-      const text = String(rawTranscript || '').trim().toUpperCase();
-      if (!text) return null;
+      const fullText = String(rawTranscript || '').trim().toUpperCase();
+      if (!fullText) return null;
+      // 只取最新說出的最後 12 個字進行比對，避免前面殘留文字干擾插話指令
+      const text = fullText.slice(-12);
 
       const isBonusOpen = document.getElementById('bonus-stage-modal').classList.contains('open');
 
@@ -3966,7 +3969,7 @@
             return { action: 'PICK_CHEST', chestIdx: 2 };
           }
         } else {
-          if (/下一題|繼續|挑戰下一題/.test(text)) {
+          if (/下一題|下一提|下一體|下一梯|下題|繼續|挑戰下一題/.test(text)) {
             return { action: 'NEXT_QUESTION' };
           }
         }
@@ -3992,7 +3995,7 @@
         QUESTIONS[currentIndex] &&
         (userStates[currentIndex].status !== 'unanswered' || isTimedOut)
       ) {
-        if (/下一題|繼續|挑戰下一題/.test(text)) {
+        if (/下一題|下一提|下一體|下一梯|下題|繼續|挑戰下一題/.test(text)) {
           return { action: 'NEXT_QUESTION' };
         }
         if (isTimedOut && /重新倒數|再一次|重試/.test(text)) {
@@ -4011,14 +4014,14 @@
         }
       }
 
-      // 5. 辨識選項 A / B / C（即使題目正在朗讀中，喊出選項也會立即中斷朗讀並跳出「確定嗎？」）
-      if (/(?:選|答案|是|第)?\s*(?:A|EI|AY|欸|一|1)(?:\b|$|選項|個)/.test(text) || text === 'A' || text === '欸') {
+      // 5. 辨識選項 A / B / C（完整涵蓋 zh-TW 語音辨識對 A/B/C 的所有同音中文字，朗讀途中隨時插話即刻中斷）
+      if (/(?:選|答案|是|第|要|改)?\s*(?:A|EI|AY|欸|哎|诶|唉|一|壹|1)(?:$|選項|個|\s|[，。！？])/.test(text) || /^(?:A|欸|哎|诶)$/.test(text)) {
         return { action: 'PICK', dispIdx: 0 };
       }
-      if (/(?:選|答案|是|第)?\s*(?:B|BI|BEE|逼|二|2)(?:\b|$|選項|個)/.test(text) || text === 'B' || text === '逼') {
+      if (/(?:選|答案|是|第|要|改)?\s*(?:B|BI|BEE|逼|必|比|幣|筆|二|貳|2)(?:$|選項|個|\s|[，。！？])/.test(text) || /^(?:B|逼|必|比)$/.test(text)) {
         return { action: 'PICK', dispIdx: 1 };
       }
-      if (/(?:選|答案|是|第)?\s*(?:C|SI|SEE|西|吸|三|3)(?:\b|$|選項|個)/.test(text) || text === 'C' || text === '西') {
+      if (/(?:選|答案|是|第|要|改)?\s*(?:C|SI|SEE|西|吸|希|稀|戲|係|三|參|3)(?:$|選項|個|\s|[，。！？])/.test(text) || /^(?:C|西|吸|希)$/.test(text)) {
         return { action: 'PICK', dispIdx: 2 };
       }
       return null;
@@ -4111,6 +4114,7 @@
             if (hudText && transcript.trim()) {
               hudText.textContent = `「${transcript.trim()}」`;
             }
+            if (Date.now() < voiceActionCooldownUntil) continue;
             const cmd = parseVoiceCommand(transcript);
             if (!cmd) continue;
             if (hudText) {
@@ -4118,19 +4122,23 @@
             }
 
             if (cmd.action === 'START_CHALLENGE') {
+              voiceActionCooldownUntil = Date.now() + 800;
               startChallengeCountdown();
               break;
             } else if (cmd.action === 'PICK') {
               // 只要偵測到選項（包含朗讀中途即時語音），立即停止朗讀並跳出「確定嗎？」
               stopSpeech();
               if (pendingVoiceDispIdx !== cmd.dispIdx) {
+                voiceActionCooldownUntil = Date.now() + 650;
                 promptVoiceOptionConfirm(cmd.dispIdx);
               }
               break;
             } else if (cmd.action === 'CONFIRM') {
+              voiceActionCooldownUntil = Date.now() + 900;
               confirmPendingVoiceAnswer();
               break;
             } else if (cmd.action === 'CANCEL') {
+              voiceActionCooldownUntil = Date.now() + 650;
               pendingVoiceDispIdx = null;
               renderQuestion();
               syncVoiceRecognitionState();
@@ -4138,29 +4146,34 @@
               break;
             } else if (cmd.action === 'PICK_CHEST') {
               if (!isChestOpenedForCurrent && !isBonusAnimating && pendingVoiceChestIdx !== cmd.chestIdx) {
+                voiceActionCooldownUntil = Date.now() + 650;
                 promptVoiceChestConfirm(cmd.chestIdx);
               }
               break;
             } else if (cmd.action === 'CONFIRM_CHEST') {
               const modeObj = BONUS_MODES[currentBonusModeIndex];
               if (modeObj && !isChestOpenedForCurrent && !isBonusAnimating && pendingVoiceChestIdx !== null) {
+                voiceActionCooldownUntil = Date.now() + 900;
                 handleBonusSlotPick(pendingVoiceChestIdx, modeObj);
               }
               break;
             } else if (cmd.action === 'CANCEL_CHEST') {
               const modeObj = BONUS_MODES[currentBonusModeIndex];
+              voiceActionCooldownUntil = Date.now() + 650;
               pendingVoiceChestIdx = null;
               if (modeObj) renderBonusStage(modeObj);
               syncVoiceRecognitionState();
               showToast('已取消獎箱選擇，請重新說出 1 號、2 號或 3 號', '🔄');
               break;
-            } else if (cmd.action === 'NEXT_QUESTION' && res.isFinal) {
+            } else if (cmd.action === 'NEXT_QUESTION') {
+              voiceActionCooldownUntil = Date.now() + 1000;
               if (document.getElementById('bonus-stage-modal').classList.contains('open')) {
                 document.getElementById('bonus-stage-modal').classList.remove('open');
               }
               goToNextQuestion();
               break;
-            } else if (cmd.action === 'RETRY_TIMER' && res.isFinal) {
+            } else if (cmd.action === 'RETRY_TIMER') {
+              voiceActionCooldownUntil = Date.now() + 800;
               startChallengeCountdown();
               break;
             }
