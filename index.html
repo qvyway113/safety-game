@@ -4147,7 +4147,7 @@
 
       const prompt = `請為「${level}」設計「${topic}」主題的繁體中文三選一測驗題庫，共 ${count} 題。請嚴格回傳純 JSON 陣列（不要任何 markdown 標記或額外說明），每個元素格式為：{"q":"題目","options":["選項A","選項B","選項C"],"answer":0,"tip":"解析"}，其中 answer 為 0、1 或 2。`;
 
-      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      const models = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
       let generatedQuestions = null;
       let lastErr = '';
 
