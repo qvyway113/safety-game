@@ -2306,6 +2306,7 @@
       if (!('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
         const q = QUESTIONS[currentIndex];
         const order = optionOrders[currentIndex] || [0, 1, 2];
         const labels = ['1', '2', '3'];
@@ -2313,6 +2314,7 @@
         const utter = new SpeechSynthesisUtterance(speech);
         utter.lang = 'zh-TW';
         utter.rate = ttsRate;
+        utter.volume = 1.0;
         const v = cachedZhVoice || pickBestZhVoice();
         if (v) utter.voice = v;
         utter.onstart = () => { isSpeakingNow = true; updateReadAloudUI(); };
@@ -2320,7 +2322,13 @@
         utter.onerror = () => { isSpeakingNow = false; updateReadAloudUI(); };
         isSpeakingNow = true;
         updateReadAloudUI();
-        window.speechSynthesis.speak(utter);
+        // 延遲 120ms 再 speak，避免 Chrome 在剛 cancel() 或切換頁面時靜默吞掉語音
+        setTimeout(() => {
+          try {
+            window.speechSynthesis.resume();
+            window.speechSynthesis.speak(utter);
+          } catch (err) {}
+        }, 120);
       } catch (e) {}
     }
 
@@ -3501,9 +3509,11 @@
       playCountdownBeep(false);
       renderQuestion();
       updateTimerUI();
-      // 無論是否開啟聲控模式，只要「語音開」就正常朗讀題目與選項 1、2、3（聲控模式支援隨時插話中斷朗讀）
       if (ttsEnabled) speakCurrentQuestion(false);
-      restartVoiceRecognitionSession();
+      // 延遲 350ms 再刷新麥克風，避免與 TTS 語音啟動瞬間搶佔音訊通道導致題目唸不出來
+      setTimeout(() => {
+        if (voiceControlEnabled) restartVoiceRecognitionSession();
+      }, 350);
 
       if (challengeSeconds === 0) return;
       timerInterval = setInterval(() => {
@@ -3936,7 +3946,8 @@
     function parseVoiceCommand(rawTranscript) {
       const fullText = String(rawTranscript || '').trim().toUpperCase();
       if (!fullText) return null;
-      const text = fullText.slice(-15);
+      // 去除標點符號與空白，讓快講連音更容易命中
+      const text = fullText.replace(/[\s，。！？、,.!?]/g, '').slice(-15);
 
       const isBonusOpen = document.getElementById('bonus-stage-modal').classList.contains('open');
 
@@ -3957,15 +3968,15 @@
           if (/2|二|貳|兩|中/.test(text)) {
             return { action: 'PICK_CHEST', chestIdx: 1 };
           }
-            if (/3|三|參|右/.test(text)) {
-              return { action: 'PICK_CHEST', chestIdx: 2 };
-            }
-          } else {
-            if (/下一題|下一提|下一體|下一梯|下一替|下一個|下一位|下一關|下題|繼續|換題|換下/.test(text)) {
-              return { action: 'NEXT_QUESTION' };
-            }
+          if (/3|三|參|右/.test(text)) {
+            return { action: 'PICK_CHEST', chestIdx: 2 };
           }
-          return null;
+        } else {
+          if (/下一題|下一提|下一體|下一梯|下一替|下一期|下一集|下一局|下一條|下一個|下一位|下一關|下題|繼續|換題|換下|跳題|過關/.test(text)) {
+            return { action: 'NEXT_QUESTION' };
+          }
+        }
+        return null;
       }
 
       // 2. 若目前在「開始挑戰」準備遮罩畫面
@@ -3987,7 +3998,7 @@
         QUESTIONS[currentIndex] &&
         (userStates[currentIndex].status !== 'unanswered' || isTimedOut)
       ) {
-        if (/下一題|下一提|下一體|下一梯|下一替|下一個|下一位|下一關|下題|繼續|換題|換下/.test(text)) {
+        if (/下一題|下一提|下一體|下一梯|下一替|下一期|下一集|下一局|下一條|下一個|下一位|下一關|下題|繼續|換題|換下|跳題|過關/.test(text)) {
           return { action: 'NEXT_QUESTION' };
         }
         if (isTimedOut && /重新倒數|再一次|重試/.test(text)) {
@@ -4102,8 +4113,10 @@
       if (!voiceRecognition) {
         voiceRecognition = new SR();
         voiceRecognition.lang = 'zh-TW';
-        voiceRecognition.continuous = true;
+        // 改用短句即時模式（continuous = false），每講完一句立即清空緩衝並重啟，避免長時間待機累積舊句子導致「下一題」變慢
+        voiceRecognition.continuous = false;
         voiceRecognition.interimResults = true;
+        voiceRecognition.maxAlternatives = 3;
 
         voiceRecognition.onstart = () => {
           isVoiceRecognizing = true;
@@ -4114,15 +4127,22 @@
           if (!voiceControlEnabled) return;
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
-            const transcript = res[0] && res[0].transcript ? res[0].transcript : '';
-            if (hudText && transcript.trim()) {
-              hudText.textContent = `「${transcript.trim()}」`;
+            // 同時檢查前 3 個候選辨識結果（maxAlternatives），快講「下一題」被辨識成任何同音詞都能秒命中
+            let combinedCandidates = '';
+            for (let alt = 0; alt < res.length; alt++) {
+              if (res[alt] && res[alt].transcript) {
+                combinedCandidates += ' ' + res[alt].transcript;
+              }
+            }
+            const primaryText = (res[0] && res[0].transcript ? res[0].transcript : '').trim();
+            if (hudText && primaryText) {
+              hudText.textContent = `「${primaryText}」`;
             }
             if (Date.now() < voiceActionCooldownUntil) continue;
-            const cmd = parseVoiceCommand(transcript);
+            const cmd = parseVoiceCommand(combinedCandidates || primaryText);
             if (!cmd) continue;
             if (hudText) {
-              hudText.textContent = `「${transcript.trim()}」 ✅ 觸發指令：${cmd.action}`;
+              hudText.textContent = `「${primaryText}」 ✅ 觸發指令：${cmd.action}`;
             }
 
             if (cmd.action === 'START_CHALLENGE') {
@@ -4170,7 +4190,7 @@
               showToast('已取消獎箱選擇，請重新說出 1 號、2 號或 3 號', '🔄');
               break;
             } else if (cmd.action === 'NEXT_QUESTION') {
-              voiceActionCooldownUntil = Date.now() + 1000;
+              voiceActionCooldownUntil = Date.now() + 900;
               if (document.getElementById('bonus-stage-modal').classList.contains('open')) {
                 document.getElementById('bonus-stage-modal').classList.remove('open');
               }
@@ -4201,7 +4221,7 @@
               if (!isVoiceRecognizing && shouldVoiceRecognitionBeActive()) {
                 try { voiceRecognition.start(); } catch (err) {}
               }
-            }, 250);
+            }, 90);
           }
         };
       }
