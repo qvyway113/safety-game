@@ -222,8 +222,47 @@
     .btn-map { background: #e0f2fe; color: #075985; border: 1.5px solid #bae6fd; }
     .btn-tts { background: #ecfdf5; color: #047857; border: 1.5px solid #6ee7b7; }
     .btn-tts.off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+    .btn-voice-ctrl { background: #fef2f2; color: #b91c1c; border: 1.5px solid #fca5a5; }
+    .btn-voice-ctrl.listening {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #991b1b;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+    }
     .btn-sound { background: #fef9c3; color: #854d0e; border: 1.5px solid #fde047; }
     .btn-fullscreen { background: #1e293b; color: #fff; }
+
+    /* Voice Confirm Floating Banner */
+    .voice-confirm-banner {
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #eff6ff, #fef3c7);
+      border: 2.5px solid #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
+    }
+    .option-btn.opt-voice-pending {
+      background: #dbeafe;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    }
+    .voice-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
 
     /* Right CHT ESG Logo Box */
     .logo-box {
@@ -1132,6 +1171,9 @@
           <button id="btn-tts" type="button" class="btn-pill btn-tts">
             <span id="tts-icon">🗣️</span><span id="tts-label">語音開</span>
           </button>
+          <button id="btn-voice-ctrl" type="button" class="btn-pill btn-voice-ctrl" title="開啟麥克風聲控選答（說出 A/B/C 後再說「確定」即可作答）">
+            <span id="voice-ctrl-icon">🎤</span><span id="voice-ctrl-label">聲控關</span>
+          </button>
           <button id="btn-sound" type="button" class="btn-pill btn-sound">
             <span id="sound-icon">🔊</span><span id="sound-label">音效開</span>
           </button>
@@ -1181,6 +1223,9 @@
           <button id="btn-tts-rate" type="button" class="btn-tts-rate" style="display:none;">
             🎙️ 標準 1.0x
           </button>
+          <span id="voice-live-status" class="voice-live-pill" style="display:none;">
+            🎙️ 聲控聆聽中...
+          </span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span id="timer-pill" class="timer-pill">⏱️ 30 秒</span>
@@ -1207,6 +1252,7 @@
         <div id="quiz-content-inner" class="quiz-content-blurred">
           <h2 id="question-text">載入題目中...</h2>
           <div id="options-container" class="options-grid"></div>
+          <div id="voice-confirm-area" style="display:none;"></div>
           <div id="feedback-area" class="hidden"></div>
         </div>
       </div>
@@ -1901,6 +1947,10 @@
     let soundEnabled = true;
     let ttsEnabled = true;
     let signatureEnabled = true;
+    let voiceControlEnabled = false;
+    let voiceRecognition = null;
+    let isVoiceRecognizing = false;
+    let pendingVoiceDispIdx = null; // 0:A, 1:B, 2:C
     let ttsRate = 1.0;
     let isSpeakingNow = false;
     let cachedZhVoice = null;
@@ -3286,15 +3336,22 @@
     function resetChallengeGate() {
       stopTimer();
       stopSpeech();
+      pendingVoiceDispIdx = null;
+      const vArea = document.getElementById('voice-confirm-area');
+      if (vArea) { vArea.style.display = 'none'; vArea.innerHTML = ''; }
       timerSeconds = challengeSeconds;
       isChallengeStarted = false;
       isTimedOut = false;
       updateTimerUI();
+      syncVoiceRecognitionState();
     }
 
     function startChallengeCountdown() {
       if (currentIndex < 0) return;
       stopTimer();
+      pendingVoiceDispIdx = null;
+      const vArea = document.getElementById('voice-confirm-area');
+      if (vArea) { vArea.style.display = 'none'; vArea.innerHTML = ''; }
       timerSeconds = challengeSeconds;
       isChallengeStarted = true;
       isTimedOut = false;
@@ -3302,6 +3359,7 @@
       renderQuestion();
       updateTimerUI();
       if (ttsEnabled) speakCurrentQuestion(false);
+      syncVoiceRecognitionState();
 
       if (challengeSeconds === 0) return;
       timerInterval = setInterval(() => {
@@ -3410,6 +3468,13 @@
       document.getElementById('tts-icon').textContent = ttsEnabled ? '🗣️' : '🤫';
       document.getElementById('tts-label').textContent = ttsEnabled ? '語音開' : '語音關';
 
+      const vcBtn = document.getElementById('btn-voice-ctrl');
+      if (vcBtn) {
+        vcBtn.classList.toggle('listening', voiceControlEnabled);
+        document.getElementById('voice-ctrl-icon').textContent = voiceControlEnabled ? '🎙️' : '🎤';
+        document.getElementById('voice-ctrl-label').textContent = voiceControlEnabled ? '聲控開' : '聲控關';
+      }
+
       document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
       document.getElementById('sound-label').textContent = soundEnabled ? '音效開' : '音效關';
 
@@ -3515,6 +3580,9 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'option-btn';
+        if (pendingVoiceDispIdx === dispIdx && st.status === 'unanswered') {
+          btn.classList.add('opt-voice-pending');
+        }
         const isLocked = st.status !== 'unanswered' || isTimedOut;
         btn.disabled = isLocked;
 
@@ -3541,6 +3609,7 @@
       });
 
       const hasNext = getNextUnansweredInOrder() >= 0;
+      renderVoiceConfirmBanner();
       if (st.status === 'correct') {
         fbArea.classList.remove('hidden');
         const canOpenBonus = getTotalRemainingPrizes() > 0;
@@ -3606,6 +3675,10 @@
       const st = userStates[currentIndex];
       if (st.status !== 'unanswered') return;
 
+      pendingVoiceDispIdx = null;
+      const vArea = document.getElementById('voice-confirm-area');
+      if (vArea) { vArea.style.display = 'none'; vArea.innerHTML = ''; }
+
       stopTimer();
       stopSpeech();
       st.selectedOption = origIdx;
@@ -3616,12 +3689,237 @@
         launchConfetti('normal');
         saveProgress();
         renderAll();
+        syncVoiceRecognitionState();
         if (getTotalRemainingPrizes() > 0) setTimeout(() => openBonusStageModal(true), 420);
       } else {
         st.status = 'wrong';
         playWrongSound();
         saveProgress();
         renderAll();
+        syncVoiceRecognitionState();
+      }
+    }
+
+    // ==================== 🎙️ 聲控選答與「確定嗎？」二次確認引擎 ====================
+    function renderVoiceConfirmBanner() {
+      const area = document.getElementById('voice-confirm-area');
+      if (!area) return;
+      if (
+        pendingVoiceDispIdx === null ||
+        currentIndex < 0 ||
+        !QUESTIONS[currentIndex] ||
+        userStates[currentIndex].status !== 'unanswered' ||
+        isTimedOut
+      ) {
+        area.style.display = 'none';
+        area.innerHTML = '';
+        return;
+      }
+
+      const q = QUESTIONS[currentIndex];
+      const order = optionOrders[currentIndex] || [0, 1, 2];
+      const letters = ['A', 'B', 'C'];
+      const origIdx = order[pendingVoiceDispIdx];
+      const letter = letters[pendingVoiceDispIdx];
+      const optText = q.options[origIdx] || '';
+
+      area.style.display = 'block';
+      area.innerHTML = `
+        <div class="voice-confirm-banner animate-pop-in">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+            <span style="font-size:28px;line-height:1;">🎙️</span>
+            <div style="min-width:0;">
+              <div style="font-size:15px;font-weight:900;color:#1e3a8a;">
+                您選擇了【選項 ${letter}：${optText}】，確定嗎？
+              </div>
+              <div style="font-size:12.5px;font-weight:800;color:#475569;margin-top:2px;">
+                請直接說出「<strong>確定</strong>」送出答案，或說「<strong>重選</strong>」／改喊其他選項！
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-shrink:0;">
+            <button type="button" id="btn-voice-cancel-pick" class="btn-pill btn-sample" style="min-height:36px;font-size:13px;">
+              🔄 重選
+            </button>
+            <button type="button" id="btn-voice-confirm-pick" class="btn-pill btn-official-start" style="min-height:36px;font-size:13.5px;padding:6px 14px;">
+              ✅ 確定送出
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-voice-cancel-pick').addEventListener('click', () => {
+        pendingVoiceDispIdx = null;
+        renderQuestion();
+      });
+      document.getElementById('btn-voice-confirm-pick').addEventListener('click', () => {
+        confirmPendingVoiceAnswer();
+      });
+    }
+
+    function promptVoiceOptionConfirm(dispIdx) {
+      if (currentIndex < 0 || !QUESTIONS[currentIndex]) return;
+      const st = userStates[currentIndex];
+      if (!isChallengeStarted || st.status !== 'unanswered' || isTimedOut) return;
+
+      // 參加者開口喊選項時，立刻中斷題目語音朗讀
+      stopSpeech();
+      pendingVoiceDispIdx = dispIdx;
+      playCountdownBeep(false);
+      renderQuestion();
+
+      const letters = ['A', 'B', 'C'];
+      showToast(`🎙️ 聽到選項 ${letters[dispIdx]}！確定嗎？請說「確定」`, '🎙️');
+
+      if (ttsEnabled && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(`選 ${letters[dispIdx]}，確定嗎？`);
+          utter.lang = 'zh-TW';
+          utter.rate = 1.15;
+          const v = cachedZhVoice || pickBestZhVoice();
+          if (v) utter.voice = v;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+    }
+
+    function confirmPendingVoiceAnswer() {
+      if (pendingVoiceDispIdx === null || currentIndex < 0) return;
+      const order = optionOrders[currentIndex] || [0, 1, 2];
+      const origIdx = order[pendingVoiceDispIdx];
+      if (typeof origIdx === 'number') {
+        handleSelectOption(origIdx);
+      }
+    }
+
+    function parseVoiceCommand(rawTranscript) {
+      const text = String(rawTranscript || '').trim().toUpperCase();
+      if (!text) return null;
+
+      // 1. 若目前正處於「確定嗎？」等待確認狀態
+      if (pendingVoiceDispIdx !== null) {
+        if (/確定|確認|對|是|沒錯|送出|好|OK|YES/.test(text)) {
+          return { action: 'CONFIRM' };
+        }
+        if (/取消|重選|不要|不對|不是|錯了|換/.test(text)) {
+          return { action: 'CANCEL' };
+        }
+      }
+
+      // 2. 辨識選項 A / B / C（支援「A」、「選A」、「答案A」、「第一個」、「一」等）
+      if (/(?:選|答案|是|第)?\s*(?:A|EI|AY|欸|一|1)(?:\b|$|選項|個)/.test(text) || text === 'A' || text === '欸') {
+        return { action: 'PICK', dispIdx: 0 };
+      }
+      if (/(?:選|答案|是|第)?\s*(?:B|BI|BEE|逼|二|2)(?:\b|$|選項|個)/.test(text) || text === 'B' || text === '逼') {
+        return { action: 'PICK', dispIdx: 1 };
+      }
+      if (/(?:選|答案|是|第)?\s*(?:C|SI|SEE|西|吸|三|3)(?:\b|$|選項|個)/.test(text) || text === 'C' || text === '西') {
+        return { action: 'PICK', dispIdx: 2 };
+      }
+      return null;
+    }
+
+    function syncVoiceRecognitionState() {
+      const livePill = document.getElementById('voice-live-status');
+      const shouldListen =
+        voiceControlEnabled &&
+        currentIndex >= 0 &&
+        QUESTIONS[currentIndex] &&
+        isChallengeStarted &&
+        userStates[currentIndex].status === 'unanswered' &&
+        !isTimedOut;
+
+      if (!shouldListen) {
+        if (livePill) livePill.style.display = 'none';
+        if (voiceRecognition && isVoiceRecognizing) {
+          try { voiceRecognition.stop(); } catch (e) {}
+        }
+        return;
+      }
+
+      if (livePill) {
+        livePill.style.display = 'inline-flex';
+        livePill.textContent = pendingVoiceDispIdx !== null
+          ? '🎙️ 請說「確定」或「重選」...'
+          : '🎙️ 聲控聆聽中（請說 A / B / C）...';
+      }
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        voiceControlEnabled = false;
+        renderStats();
+        showToast('此瀏覽器不支援語音辨識（建議使用 Chrome 或 Edge）', '⚠️');
+        return;
+      }
+
+      if (!voiceRecognition) {
+        voiceRecognition = new SR();
+        voiceRecognition.lang = 'zh-TW';
+        voiceRecognition.continuous = true;
+        voiceRecognition.interimResults = true;
+
+        voiceRecognition.onstart = () => {
+          isVoiceRecognizing = true;
+        };
+
+        voiceRecognition.onresult = (event) => {
+          if (!voiceControlEnabled) return;
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const res = event.results[i];
+            const transcript = res[0] && res[0].transcript ? res[0].transcript : '';
+            const cmd = parseVoiceCommand(transcript);
+            if (!cmd) continue;
+
+            if (cmd.action === 'PICK') {
+              if (pendingVoiceDispIdx !== cmd.dispIdx) {
+                promptVoiceOptionConfirm(cmd.dispIdx);
+              }
+              break;
+            } else if (cmd.action === 'CONFIRM' && res.isFinal) {
+              confirmPendingVoiceAnswer();
+              break;
+            } else if (cmd.action === 'CANCEL' && res.isFinal) {
+              pendingVoiceDispIdx = null;
+              renderQuestion();
+              syncVoiceRecognitionState();
+              showToast('已取消選擇，請重新說出 A、B 或 C', '🔄');
+              break;
+            }
+          }
+        };
+
+        voiceRecognition.onerror = (e) => {
+          isVoiceRecognizing = false;
+          if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) {
+            voiceControlEnabled = false;
+            renderStats();
+            if (livePill) livePill.style.display = 'none';
+            showToast('⚠️ 請在瀏覽器網址列允許麥克風權限才能使用聲控喔！', '🎤');
+          }
+        };
+
+        voiceRecognition.onend = () => {
+          isVoiceRecognizing = false;
+          // 若仍在答題狀態，自動無縫重啟持續聆聽
+          if (
+            voiceControlEnabled &&
+            currentIndex >= 0 &&
+            QUESTIONS[currentIndex] &&
+            isChallengeStarted &&
+            userStates[currentIndex].status === 'unanswered' &&
+            !isTimedOut
+          ) {
+            setTimeout(() => {
+              if (!isVoiceRecognizing && voiceControlEnabled) {
+                try { voiceRecognition.start(); } catch (err) {}
+              }
+            }, 250);
+          }
+        };
+      }
+
+      if (!isVoiceRecognizing) {
+        try { voiceRecognition.start(); } catch (e) {}
       }
     }
 
@@ -4308,6 +4606,17 @@
         saveProgress();
         renderStats();
         showToast(ttsEnabled ? '已開啟自動語音朗讀' : '已關閉自動語音朗讀', ttsEnabled ? '🗣️' : '🤫');
+      });
+      document.getElementById('btn-voice-ctrl').addEventListener('click', () => {
+        voiceControlEnabled = !voiceControlEnabled;
+        pendingVoiceDispIdx = null;
+        renderStats();
+        renderQuestion();
+        syncVoiceRecognitionState();
+        showToast(
+          voiceControlEnabled ? '🎙️ 已開啟聲控選答！說出 A/B/C 再說「確定」即可作答' : '🎤 已關閉聲控選答',
+          voiceControlEnabled ? '🎙️' : '🎤'
+        );
       });
       document.getElementById('btn-read-aloud').addEventListener('click', () => {
         if (isSpeakingNow) stopSpeech();
