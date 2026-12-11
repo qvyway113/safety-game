@@ -567,18 +567,20 @@
       color: #9a3412;
     }
     .opt-letter {
-      width: 32px;
+      min-width: 78px;
       height: 32px;
+      padding: 0 10px;
       border-radius: 10px;
       border: 2px solid #bae6fd;
       background: #fff;
       color: #0369a1;
       font-weight: 900;
-      font-size: 15.5px;
-      display: flex;
+      font-size: 14px;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      white-space: nowrap;
     }
     .opt-correct .opt-letter {
       background: #10b981;
@@ -2309,8 +2311,8 @@
         window.speechSynthesis.resume();
         const q = QUESTIONS[currentIndex];
         const order = optionOrders[currentIndex] || [0, 1, 2];
-        const labels = ['1', '2', '3'];
-        const speech = `${q.q}。` + order.map((oIdx, dIdx) => `選項${labels[dIdx]}：${q.options[oIdx]}`).join('。');
+        const labels = ['1號答案', '2號答案', '3號答案'];
+        const speech = `${q.q}。` + order.map((oIdx, dIdx) => `${labels[dIdx]}：${q.options[oIdx]}`).join('。');
         const utter = new SpeechSynthesisUtterance(speech);
         utter.lang = 'zh-TW';
         utter.rate = ttsRate;
@@ -3740,7 +3742,7 @@
 
       qText.textContent = q.q;
       const order = optionOrders[currentIndex] || [0, 1, 2];
-      const letters = ['1', '2', '3'];
+      const letters = ['1號答案', '2號答案', '3號答案'];
       optsContainer.innerHTML = '';
 
       order.forEach((origIdx, dispIdx) => {
@@ -3886,7 +3888,7 @@
 
       const q = QUESTIONS[currentIndex];
       const order = optionOrders[currentIndex] || [0, 1, 2];
-      const letters = ['1', '2', '3'];
+      const letters = ['1號答案', '2號答案', '3號答案'];
       const origIdx = order[pendingVoiceDispIdx];
       const letter = letters[pendingVoiceDispIdx];
       const optText = q.options[origIdx] || '';
@@ -3898,10 +3900,10 @@
             <span style="font-size:28px;line-height:1;">🎙️</span>
             <div style="min-width:0;">
               <div style="font-size:15px;font-weight:900;color:#1e3a8a;">
-                您選擇了【選項 ${letter}：${optText}】，確定嗎？
+                您選擇了【${letter}：${optText}】，確定嗎？
               </div>
               <div style="font-size:12.5px;font-weight:800;color:#475569;margin-top:2px;">
-                請直接說出「<strong>確定</strong>」送出答案，或說「<strong>重選</strong>」／改喊其他號碼（1 / 2 / 3）！
+                請直接說出「<strong>確定</strong>」送出答案，或說「<strong>重選</strong>」／改喊「<strong>1號答案 / 2號答案 / 3號答案</strong>」！
               </div>
             </div>
           </div>
@@ -3935,8 +3937,8 @@
       renderQuestion();
       syncVoiceRecognitionState();
 
-      const letters = ['1', '2', '3'];
-      showToast(`🎙️ 聽到選項 ${letters[dispIdx]}！確定嗎？請說「確定」`, '🎙️');
+      const letters = ['1號答案', '2號答案', '3號答案'];
+      showToast(`🎙️ 聽到 ${letters[dispIdx]}！確定嗎？請說「確定」`, '🎙️');
     }
 
     function confirmPendingVoiceAnswer() {
@@ -4022,14 +4024,14 @@
         }
       }
 
-      // 5. 辨識選項 1 / 2 / 3（同時相容說「一、二、三」或「1 號、2 號、3 號」）
-      if (/1|一|壹|A/.test(text)) {
+      // 5. 優先辨識「1號答案 / 2號答案 / 3號答案」與「1號 / 2號 / 3號」，同時相容單講「1 / 2 / 3」
+      if (/1號答案|一號答案|壹號答案|1號|一號|壹號|1|一|壹/.test(text)) {
         return { action: 'PICK', dispIdx: 0 };
       }
-      if (/2|二|貳|兩|B/.test(text)) {
+      if (/2號答案|二號答案|貳號答案|兩號答案|2號|二號|貳號|兩號|2|二|貳|兩/.test(text)) {
         return { action: 'PICK', dispIdx: 1 };
       }
-      if (/3|三|參|C/.test(text)) {
+      if (/3號答案|三號答案|參號答案|3號|三號|參號|3|三|參/.test(text)) {
         return { action: 'PICK', dispIdx: 2 };
       }
       return null;
@@ -4103,7 +4105,7 @@
         } else {
           livePill.textContent = pendingVoiceDispIdx !== null
             ? '🎙️ 請說「確定」或「重選」...'
-            : '🎙️ 聲控聆聽中（請直接說「1」、「2」或「3」）...';
+            : '🎙️ 聲控聆聽中（請直接說「1號答案」、「2號答案」或「3號答案」）...';
         }
       }
 
@@ -4171,7 +4173,7 @@
               pendingVoiceDispIdx = null;
               renderQuestion();
               syncVoiceRecognitionState();
-              showToast('已取消選擇，請重新說出 1、2 或 3', '🔄');
+              showToast('已取消選擇，請重新說出 1號答案、2號答案 或 3號答案', '🔄');
               break;
             } else if (cmd.action === 'PICK_CHEST') {
               if (!isChestOpenedForCurrent && !isBonusAnimating && pendingVoiceChestIdx !== cmd.chestIdx) {
@@ -4928,7 +4930,7 @@
         renderQuestion();
         syncVoiceRecognitionState();
         showToast(
-          voiceControlEnabled ? '🎙️ 已開啟聲控選答！說出 1 / 2 / 3 再說「確定」即可作答' : '🎤 已關閉聲控選答',
+          voiceControlEnabled ? '🎙️ 已開啟聲控選答！說出「1號答案 / 2號答案 / 3號答案」再說「確定」即可作答' : '🎤 已關閉聲控選答',
           voiceControlEnabled ? '🎙️' : '🎤'
         );
       });
