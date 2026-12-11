@@ -1299,7 +1299,7 @@
             <span>🚀</span><span id="gate-btn-label">開始挑戰（倒數 30 秒）</span>
           </button>
           <div id="gate-voice-hint" style="display:none;font-size:13px;font-weight:900;color:#b91c1c;background:#fee2e2;border:1.5px solid #fca5a5;padding:4px 12px;border-radius:999px;">
-            🎙️ 聲控聆聽中：可直接說「開始挑戰」進入本題，或說「下一題」隨機換題！
+            🎙️ 聲控聆聽中：可直接說「開始挑戰」進入題目！
           </div>
         </div>
 
@@ -2013,8 +2013,6 @@
     let voiceActionCooldownUntil = 0; // 防止同一句語音重複連跳
     let ttsRate = 1.0;
     let isSpeakingNow = false;
-    let currentSpokenQuestionNormalized = ''; // 記錄正在朗讀的題目文字，避免題目本身含有數字時誤觸
-    let voiceInterruptedByUser = false; // 標記是否被參加者在唸題目途中插話中斷
     let cachedZhVoice = null;
     let audioCtx = null;
 
@@ -2299,35 +2297,8 @@
       }
     }
 
-    function getNextUnansweredInOrder(excludeIdx = -1) {
-      const candidates = [];
-      for (let i = 0; i < questionOrder.length; i++) {
-        const idx = questionOrder[i];
-        if (userStates[idx] && userStates[idx].status === 'unanswered') {
-          candidates.push(idx);
-        }
-      }
-      if (candidates.length === 0) return -1;
-      const filtered = candidates.filter(idx => idx !== excludeIdx);
-      const pool = filtered.length > 0 ? filtered : candidates;
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function goToNextQuestion() {
-      const prevIdx = currentIndex;
-      const nextIdx = getNextUnansweredInOrder(prevIdx);
-      currentIndex = nextIdx >= 0 ? nextIdx : -1;
-      resetChallengeGate();
-      renderAll();
-      if (currentIndex >= 0 && currentIndex !== prevIdx) {
-        const meta = getThemeMeta(QUESTIONS[currentIndex].theme);
-        showToast(`🎲 已隨機切換至【${meta.icon} ${meta.name}】新題目！`, '🎲');
-      }
-    }
-
     function stopSpeech() {
       isSpeakingNow = false;
-      currentSpokenQuestionNormalized = '';
       updateReadAloudUI();
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     }
@@ -2338,64 +2309,26 @@
       try {
         window.speechSynthesis.cancel();
         window.speechSynthesis.resume();
-        voiceInterruptedByUser = false;
         const q = QUESTIONS[currentIndex];
-        // 完整朗讀整道題目（保留完整語意與標點，不唸任何選項與答案），唸完完整題目後接著說「請作答」
-        const fullQuestionText = String(q.q || '').trim();
-        const questionUtter = new SpeechSynthesisUtterance(fullQuestionText);
-        const answerPromptUtter = new SpeechSynthesisUtterance('請作答');
-
-        currentSpokenQuestionNormalized = `${fullQuestionText}請作答`
-          .replace(/[\s\n，。！？、,.!?：:]/g, '')
-          .toUpperCase();
-
-        const zhVoice = cachedZhVoice || pickBestZhVoice();
-        [questionUtter, answerPromptUtter].forEach(u => {
-          u.lang = 'zh-TW';
-          u.rate = ttsRate;
-          u.volume = 1.0;
-          if (zhVoice) u.voice = zhVoice;
-        });
-
-        questionUtter.onstart = () => {
-          isSpeakingNow = true;
-          updateReadAloudUI();
-        };
-        questionUtter.onend = () => {
-          // 只有當題目完整唸完且未被參加者插話中斷時，才接著唸出「請作答」
-          if (!voiceInterruptedByUser && ttsEnabled && isSpeakingNow) {
-            try {
-              window.speechSynthesis.resume();
-              window.speechSynthesis.speak(answerPromptUtter);
-            } catch (e) {}
-          }
-        };
-        questionUtter.onerror = () => {
-          if (!voiceInterruptedByUser) {
-            isSpeakingNow = false;
-            currentSpokenQuestionNormalized = '';
-            updateReadAloudUI();
-          }
-        };
-
-        answerPromptUtter.onend = () => {
-          isSpeakingNow = false;
-          currentSpokenQuestionNormalized = '';
-          updateReadAloudUI();
-        };
-        answerPromptUtter.onerror = () => {
-          isSpeakingNow = false;
-          currentSpokenQuestionNormalized = '';
-          updateReadAloudUI();
-        };
-
+        const order = optionOrders[currentIndex] || [0, 1, 2];
+        const labels = ['1號答案', '2號答案', '3號答案'];
+        const speech = `${q.q}。` + order.map((oIdx, dIdx) => `${labels[dIdx]}：${q.options[oIdx]}`).join('。');
+        const utter = new SpeechSynthesisUtterance(speech);
+        utter.lang = 'zh-TW';
+        utter.rate = ttsRate;
+        utter.volume = 1.0;
+        const v = cachedZhVoice || pickBestZhVoice();
+        if (v) utter.voice = v;
+        utter.onstart = () => { isSpeakingNow = true; updateReadAloudUI(); };
+        utter.onend = () => { isSpeakingNow = false; updateReadAloudUI(); };
+        utter.onerror = () => { isSpeakingNow = false; updateReadAloudUI(); };
         isSpeakingNow = true;
         updateReadAloudUI();
+        // 延遲 120ms 再 speak，避免 Chrome 在剛 cancel() 或切換頁面時靜默吞掉語音
         setTimeout(() => {
-          if (voiceInterruptedByUser) return;
           try {
             window.speechSynthesis.resume();
-            window.speechSynthesis.speak(questionUtter);
+            window.speechSynthesis.speak(utter);
           } catch (err) {}
         }, 120);
       } catch (e) {}
@@ -3582,6 +3515,7 @@
       renderQuestion();
       updateTimerUI();
       if (ttsEnabled) speakCurrentQuestion(false);
+      // 延遲 350ms 再刷新麥克風，避免與 TTS 語音啟動瞬間搶佔音訊通道導致題目唸不出來
       setTimeout(() => {
         if (voiceControlEnabled) restartVoiceRecognitionSession();
       }, 350);
@@ -3605,6 +3539,21 @@
         }
         updateTimerUI();
       }, 1000);
+    }
+
+    function getNextUnansweredInOrder() {
+      for (let i = 0; i < questionOrder.length; i++) {
+        const idx = questionOrder[i];
+        if (userStates[idx] && userStates[idx].status === 'unanswered') return idx;
+      }
+      return -1;
+    }
+
+    function goToNextQuestion() {
+      const nextIdx = getNextUnansweredInOrder();
+      currentIndex = nextIdx >= 0 ? nextIdx : -1;
+      resetChallengeGate();
+      renderAll();
     }
 
     function renderThemeTabs() {
@@ -3950,11 +3899,11 @@
           <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
             <span style="font-size:28px;line-height:1;">🎙️</span>
             <div style="min-width:0;">
-              <div style="font-size:15.5px;font-weight:900;color:#1e3a8a;">
-                是否確定選擇這個答案？【${letter}：${optText}】
+              <div style="font-size:15px;font-weight:900;color:#1e3a8a;">
+                您選擇了【${letter}：${optText}】，確定嗎？
               </div>
               <div style="font-size:12.5px;font-weight:800;color:#475569;margin-top:2px;">
-                請說出「<strong>確定</strong>」送出答案，或說「<strong>重選</strong>」／改喊「<strong>1號答案 / 2號答案 / 3號答案</strong>」！
+                請直接說出「<strong>確定</strong>」送出答案，或說「<strong>重選</strong>」／改喊「<strong>1號答案 / 2號答案 / 3號答案</strong>」！
               </div>
             </div>
           </div>
@@ -3982,7 +3931,6 @@
       const st = userStates[currentIndex];
       if (!isChallengeStarted || st.status !== 'unanswered' || isTimedOut) return;
 
-      voiceInterruptedByUser = true;
       stopSpeech();
       pendingVoiceDispIdx = dispIdx;
       playCountdownBeep(false);
@@ -3990,18 +3938,15 @@
       syncVoiceRecognitionState();
 
       const letters = ['1號答案', '2號答案', '3號答案'];
-      showToast(`🎙️ 聽到 ${letters[dispIdx]}！是否確定選擇這個答案？請說「確定」`, '🎙️');
-      if (ttsEnabled && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.resume();
-          const askUtter = new SpeechSynthesisUtterance(`是否確定選擇這個答案？`);
-          askUtter.lang = 'zh-TW';
-          askUtter.rate = 1.05;
-          const v = cachedZhVoice || pickBestZhVoice();
-          if (v) askUtter.voice = v;
-          window.speechSynthesis.speak(askUtter);
-        } catch (e) {}
+      showToast(`🎙️ 聽到 ${letters[dispIdx]}！確定嗎？請說「確定」`, '🎙️');
+    }
+
+    function confirmPendingVoiceAnswer() {
+      if (pendingVoiceDispIdx === null || currentIndex < 0) return;
+      const order = optionOrders[currentIndex] || [0, 1, 2];
+      const origIdx = order[pendingVoiceDispIdx];
+      if (typeof origIdx === 'number') {
+        handleSelectOption(origIdx);
       }
     }
 
@@ -4033,15 +3978,15 @@
           if (/3號|三號|參號|第三個|右邊|右/.test(text)) {
             return { action: 'PICK_CHEST', chestIdx: 2 };
           }
-          return null;
-        }
-        if (/下一|下題|下個|繼續|換|跳題|完成/.test(text)) {
-          return { action: 'NEXT_QUESTION' };
+        } else {
+          if (/下一|下題|下個|繼續|換|跳題|過關/.test(text)) {
+            return { action: 'NEXT_QUESTION' };
+          }
         }
         return null;
       }
 
-      // 2. 若目前在「開始挑戰」準備遮罩畫面（支援說「開始挑戰」或說「下一題」隨機換一題）
+      // 2. 若目前在「開始挑戰」準備遮罩畫面
       if (
         currentIndex >= 0 &&
         QUESTIONS[currentIndex] &&
@@ -4050,9 +3995,6 @@
       ) {
         if (/開始挑戰|開始|挑戰|揭曉|出題/.test(text)) {
           return { action: 'START_CHALLENGE' };
-        }
-        if (/下一|下題|下個|換題|換一題|跳題/.test(text)) {
-          return { action: 'NEXT_QUESTION' };
         }
         return null;
       }
@@ -4082,14 +4024,14 @@
         }
       }
 
-      // 5. 必須說出「1號答案 / 2號答案 / 3號答案」或「1號 / 2號 / 3號」或「選1 / 選2 / 選3」（避免雜音單字誤觸）
-      if (/1號答案|一號答案|壹號答案|1號|一號|壹號|選1|選一|答案1|答案一/.test(text)) {
+      // 5. 優先辨識「1號答案 / 2號答案 / 3號答案」與「1號 / 2號 / 3號」，同時相容單講「1 / 2 / 3」
+      if (/1號答案|一號答案|壹號答案|1號|一號|壹號|1|一|壹/.test(text)) {
         return { action: 'PICK', dispIdx: 0 };
       }
-      if (/2號答案|二號答案|貳號答案|兩號答案|2號|二號|貳號|兩號|選2|選二|選兩|答案2|答案二/.test(text)) {
+      if (/2號答案|二號答案|貳號答案|兩號答案|2號|二號|貳號|兩號|2|二|貳|兩/.test(text)) {
         return { action: 'PICK', dispIdx: 1 };
       }
-      if (/3號答案|三號答案|參號答案|3號|三號|參號|選3|選三|答案3|答案三/.test(text)) {
+      if (/3號答案|三號答案|參號答案|3號|三號|參號|3|三|參/.test(text)) {
         return { action: 'PICK', dispIdx: 2 };
       }
       return null;
@@ -4157,7 +4099,7 @@
             livePill.textContent = '🎙️ 請說「1 號 / 2 號 / 3 號」選獎箱...';
           }
         } else if (!isChallengeStarted && userStates[currentIndex]?.status === 'unanswered') {
-          livePill.textContent = '🎙️ 請說「開始挑戰」或「下一題」隨機換題...';
+          livePill.textContent = '🎙️ 請說「開始挑戰」進入題目...';
         } else if (userStates[currentIndex]?.status !== 'unanswered' || isTimedOut) {
           livePill.textContent = '🎙️ 可說「下一題」繼續...';
         } else {
@@ -4188,19 +4130,11 @@
           if (hudText) hudText.textContent = '🟢 麥克風已啟動！請直接說話測試...';
         };
 
-        // 只要參加者一開口說話（即使正在唸題目），立刻切斷喇叭朗讀把通道讓給麥克風，確保唸題目中間也能隨時搶答！
-        voiceRecognition.onspeechstart = () => {
-          if (isSpeakingNow && isChallengeStarted && currentIndex >= 0 && userStates[currentIndex]?.status === 'unanswered') {
-            voiceInterruptedByUser = true;
-            stopSpeech();
-            if (hudText) hudText.textContent = '🎙️ 偵測到您開口搶答，已暫停朗讀，請說出「1號答案 / 2號答案 / 3號答案」...';
-          }
-        };
-
         voiceRecognition.onresult = (event) => {
           if (!voiceControlEnabled) return;
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
+            // 同時檢查前 3 個候選辨識結果（maxAlternatives），快講「下一題」被辨識成任何同音詞都能秒命中
             let combinedCandidates = '';
             for (let alt = 0; alt < res.length; alt++) {
               if (res[alt] && res[alt].transcript) {
@@ -4208,19 +4142,6 @@
               }
             }
             const primaryText = (res[0] && res[0].transcript ? res[0].transcript : '').trim();
-            const cleanHeard = primaryText.replace(/[\s，。！？、,.!?：:]/g, '').toUpperCase();
-            // 只要包含作答指令就立刻切斷朗讀並執行；僅當整句完全是題目原文且不含指令時才略過
-            const hasAnswerCmd = /(1號答案|2號答案|3號答案|一號答案|二號答案|三號答案|1號|2號|3號|一號|二號|三號|選1|選2|選3|選一|選二|選三|答案1|答案2|答案3|答案一|答案二|答案三)/.test(cleanHeard);
-            if (
-              !hasAnswerCmd &&
-              isSpeakingNow &&
-              cleanHeard.length >= 4 &&
-              currentSpokenQuestionNormalized &&
-              currentSpokenQuestionNormalized.includes(cleanHeard)
-            ) {
-              if (hudText) hudText.textContent = '🗣️ 朗讀題目中（隨時開口喊「1號答案 / 2號答案 / 3號答案」即可搶答）...';
-              continue;
-            }
             if (hudText && primaryText) {
               hudText.textContent = `「${primaryText}」`;
             }
@@ -4236,7 +4157,7 @@
               startChallengeCountdown();
               break;
             } else if (cmd.action === 'PICK') {
-              voiceInterruptedByUser = true;
+              // 只要偵測到選項（包含朗讀中途即時語音），立即停止朗讀並跳出「確定嗎？」
               stopSpeech();
               if (pendingVoiceDispIdx !== cmd.dispIdx) {
                 voiceActionCooldownUntil = Date.now() + 650;
