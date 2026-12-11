@@ -2338,9 +2338,9 @@
         window.speechSynthesis.cancel();
         window.speechSynthesis.resume();
         const q = QUESTIONS[currentIndex];
-        // 嚴格只朗讀題目本身（不含任何選項項次與選項內容），唸完直接接「請作答！」
+        // 嚴格只朗讀題目本文（絕不唸選項與答案），唸完只講「請作答」
         const cleanQuestionText = String(q.q || '').trim().replace(/[？?。！!]+$/g, '');
-        const speech = `${cleanQuestionText}？請作答！`;
+        const speech = `${cleanQuestionText}。請作答`;
         currentSpokenQuestionNormalized = speech.replace(/[\s\n，。！？、,.!?：:]/g, '').toUpperCase();
         const utter = new SpeechSynthesisUtterance(speech);
         utter.lang = 'zh-TW';
@@ -4156,6 +4156,14 @@
           if (hudText) hudText.textContent = '🟢 麥克風已啟動！請直接說話測試...';
         };
 
+        // 只要參加者一開口說話（即使正在唸題目），立刻切斷喇叭朗讀把通道讓給麥克風，確保唸題目中間也能隨時搶答！
+        voiceRecognition.onspeechstart = () => {
+          if (isSpeakingNow && isChallengeStarted && currentIndex >= 0 && userStates[currentIndex]?.status === 'unanswered') {
+            stopSpeech();
+            if (hudText) hudText.textContent = '🎙️ 偵測到您開口搶答，已暫停朗讀，請說出「1號答案 / 2號答案 / 3號答案」...';
+          }
+        };
+
         voiceRecognition.onresult = (event) => {
           if (!voiceControlEnabled) return;
           for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -4168,17 +4176,16 @@
             }
             const primaryText = (res[0] && res[0].transcript ? res[0].transcript : '').trim();
             const cleanHeard = primaryText.replace(/[\s，。！？、,.!?：:]/g, '').toUpperCase();
-            // 若聽到的整段句子只是正在朗讀的題目原句或「第一個選項／第二個選項／第三個選項」，則略過；一旦參加者開口喊「1號答案 / 2號答案 / 3號答案 / 選1」立刻插話搶答！
+            // 只要包含作答指令就立刻切斷朗讀並執行；僅當整句完全是題目原文且不含指令時才略過
+            const hasAnswerCmd = /(1號答案|2號答案|3號答案|一號答案|二號答案|三號答案|1號|2號|3號|一號|二號|三號|選1|選2|選3|選一|選二|選三|答案1|答案2|答案3|答案一|答案二|答案三)/.test(cleanHeard);
             if (
+              !hasAnswerCmd &&
               isSpeakingNow &&
-              cleanHeard.length >= 3 &&
-              (
-                (currentSpokenQuestionNormalized && currentSpokenQuestionNormalized.includes(cleanHeard)) ||
-                /^(第一個選項|第二個選項|第三個選項)/.test(cleanHeard)
-              ) &&
-              !/(1號答案|2號答案|3號答案|一號答案|二號答案|三號答案|選1|選2|選3|選一|選二|選三)$/.test(cleanHeard)
+              cleanHeard.length >= 4 &&
+              currentSpokenQuestionNormalized &&
+              currentSpokenQuestionNormalized.includes(cleanHeard)
             ) {
-              if (hudText) hudText.textContent = '🗣️ 朗讀中（隨時可直接喊「1號答案 / 2號答案 / 3號答案」搶答）...';
+              if (hudText) hudText.textContent = '🗣️ 朗讀題目中（隨時開口喊「1號答案 / 2號答案 / 3號答案」即可搶答）...';
               continue;
             }
             if (hudText && primaryText) {
