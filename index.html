@@ -2988,13 +2988,31 @@
       return prizes.reduce((acc, p) => acc + Math.max(0, p.count), 0);
     }
 
-    function pickThreeSlotsEqualProbability() {
+    // 依目前剩餘數量進行加權抽取（數量多的品項出現機率高、數量少的大獎較少出現）
+    function pickWeightedPrizeFromPool(pool) {
+      const totalWeight = pool.reduce((sum, item) => sum + Math.max(0, item.weight), 0);
+      if (totalWeight <= 0) return pool[Math.floor(Math.random() * pool.length)];
+      let rand = Math.random() * totalWeight;
+      for (let i = 0; i < pool.length; i++) {
+        rand -= Math.max(0, pool[i].weight);
+        if (rand <= 0) return pool[i];
+      }
+      return pool[pool.length - 1];
+    }
+
+    function pickThreeSlotsWeightedByStock() {
       const available = prizes.filter(p => p.count > 0);
       if (available.length === 0) return [];
+      // 複製一份模擬庫存扣減，確保若某大獎只剩 1 個，不會同時在 3 個獎箱重複出現 2 次以上
+      const virtualPool = available.map(p => ({ ...p, weight: p.count }));
       const slots = [];
       for (let i = 0; i < 3; i++) {
-        const chosen = available[Math.floor(Math.random() * available.length)];
+        const activePool = virtualPool.filter(p => p.weight > 0);
+        const chosen = activePool.length > 0
+          ? pickWeightedPrizeFromPool(activePool)
+          : pickWeightedPrizeFromPool(virtualPool);
         slots.push({ ...chosen });
+        if (chosen.weight > 0) chosen.weight -= 1;
       }
       return slots;
     }
@@ -3084,7 +3102,7 @@
         return;
       }
       if (forceNewMode) currentBonusModeIndex = getNextRandomBonusModeIdx();
-      currentChestSlots = pickThreeSlotsEqualProbability();
+      currentChestSlots = pickThreeSlotsWeightedByStock();
       isChestOpenedForCurrent = false;
       isBonusAnimating = false;
 
@@ -3092,7 +3110,7 @@
       document.getElementById('bonus-mode-badge').textContent = `${modeObj.icon} ${modeObj.name}`;
       document.getElementById('bonus-cht-tag').style.display = modeObj.cht ? 'inline-block' : 'none';
       document.getElementById('bonus-stage-title').textContent = `🎉 答對了！${modeObj.prompt}`;
-      document.getElementById('bonus-stage-sub').textContent = '3 個選項中獎機率完全相同，快點擊你最有直覺的那一個！';
+      document.getElementById('bonus-stage-sub').textContent = '依目前獎品剩餘數量智能分配，快點擊你最有直覺的那一個！';
       document.getElementById('bonus-result-banner').style.display = 'none';
       document.getElementById('bonus-sign-section').style.display = 'none';
       document.getElementById('btn-switch-bonus-mode').style.display = 'inline-flex';
