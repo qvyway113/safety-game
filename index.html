@@ -2454,6 +2454,9 @@
       if (localArea) localArea.style.display = 'none';
       playCorrectSound();
       showToast('✍️ 已成功收到領獎人的手寫簽名並存檔！', '✍️');
+      // 收到手機簽名後立即刷新麥克風收音狀態，讓說「下一題」秒速靈敏反應
+      syncVoiceRecognitionState();
+      restartVoiceRecognitionSession();
     }
 
     function publishToPhone(payloadObj) {
@@ -3498,8 +3501,8 @@
       playCountdownBeep(false);
       renderQuestion();
       updateTimerUI();
-      // 若已開啟「聲控模式」，優先讓麥克風專注收音（避免喇叭朗讀題目佔用音訊通道導致聽不到 A/B/C）
-      if (ttsEnabled && !voiceControlEnabled) speakCurrentQuestion(false);
+      // 無論是否開啟聲控模式，只要「語音開」就正常朗讀題目與選項 1、2、3（聲控模式支援隨時插話中斷朗讀）
+      if (ttsEnabled) speakCurrentQuestion(false);
       restartVoiceRecognitionSession();
 
       if (challengeSeconds === 0) return;
@@ -3954,15 +3957,15 @@
           if (/2|二|貳|兩|中/.test(text)) {
             return { action: 'PICK_CHEST', chestIdx: 1 };
           }
-          if (/3|三|參|右/.test(text)) {
-            return { action: 'PICK_CHEST', chestIdx: 2 };
+            if (/3|三|參|右/.test(text)) {
+              return { action: 'PICK_CHEST', chestIdx: 2 };
+            }
+          } else {
+            if (/下一題|下一提|下一體|下一梯|下一替|下一個|下一位|下一關|下題|繼續|換題|換下/.test(text)) {
+              return { action: 'NEXT_QUESTION' };
+            }
           }
-        } else {
-          if (/下一題|下一提|下一體|下一梯|下題|繼續|挑戰/.test(text)) {
-            return { action: 'NEXT_QUESTION' };
-          }
-        }
-        return null;
+          return null;
       }
 
       // 2. 若目前在「開始挑戰」準備遮罩畫面
@@ -3984,7 +3987,7 @@
         QUESTIONS[currentIndex] &&
         (userStates[currentIndex].status !== 'unanswered' || isTimedOut)
       ) {
-        if (/下一題|下一提|下一體|下一梯|下題|繼續|挑戰/.test(text)) {
+        if (/下一題|下一提|下一體|下一梯|下一替|下一個|下一位|下一關|下題|繼續|換題|換下/.test(text)) {
           return { action: 'NEXT_QUESTION' };
         }
         if (isTimedOut && /重新倒數|再一次|重試/.test(text)) {
