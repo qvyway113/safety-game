@@ -2339,7 +2339,8 @@
         window.speechSynthesis.resume();
         const q = QUESTIONS[currentIndex];
         const order = optionOrders[currentIndex] || [0, 1, 2];
-        const labels = ['1號答案', '2號答案', '3號答案'];
+        // 朗讀台詞改唸「第一個選項 / 第二個選項 / 第三個選項」，絕不唸出「1號答案 / 2號答案 / 3號答案」，從根本避免喇叭回音觸發選答！
+        const labels = ['第一個選項', '第二個選項', '第三個選項'];
         const speech = `${q.q}。` + order.map((oIdx, dIdx) => `${labels[dIdx]}：${q.options[oIdx]}`).join('。');
         const utter = new SpeechSynthesisUtterance(speech);
         utter.lang = 'zh-TW';
@@ -2349,21 +2350,21 @@
         if (v) utter.voice = v;
         utter.onstart = () => {
           isSpeakingNow = true;
-          ignoreVoiceEchoUntil = Date.now() + 25000;
+          ignoreVoiceEchoUntil = Date.now() + 30000;
           updateReadAloudUI();
         };
         utter.onend = () => {
           isSpeakingNow = false;
-          ignoreVoiceEchoUntil = Date.now() + 450;
+          ignoreVoiceEchoUntil = Date.now() + 650;
           updateReadAloudUI();
         };
         utter.onerror = () => {
           isSpeakingNow = false;
-          ignoreVoiceEchoUntil = Date.now() + 250;
+          ignoreVoiceEchoUntil = Date.now() + 350;
           updateReadAloudUI();
         };
         isSpeakingNow = true;
-        ignoreVoiceEchoUntil = Date.now() + 25000;
+        ignoreVoiceEchoUntil = Date.now() + 30000;
         updateReadAloudUI();
         setTimeout(() => {
           try {
@@ -4163,6 +4164,7 @@
 
         voiceRecognition.onresult = (event) => {
           if (!voiceControlEnabled) return;
+          const synthBusy = ('speechSynthesis' in window) && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
             let combinedCandidates = '';
@@ -4172,9 +4174,9 @@
               }
             }
             const primaryText = (res[0] && res[0].transcript ? res[0].transcript : '').trim();
-            // 若系統喇叭正在唸題目（或剛唸完 450ms 內），忽略喇叭回音避免自己選自己唸的「1號答案」
-            if (isSpeakingNow || Date.now() < ignoreVoiceEchoUntil) {
-              if (hudText) hudText.textContent = '🔇 題目朗讀中（已自動防回音，唸完後請說話）...';
+            // 只要系統喇叭還在發聲（或剛唸完 650ms 內），一律視為系統朗讀，絕不誤判成使用者作答
+            if (isSpeakingNow || synthBusy || Date.now() < ignoreVoiceEchoUntil) {
+              if (hudText) hudText.textContent = '🔇 題目朗讀中（唸完後請說出「1號答案 / 2號答案 / 3號答案」）...';
               continue;
             }
             if (hudText && primaryText) {
