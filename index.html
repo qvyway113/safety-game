@@ -58,6 +58,24 @@
       0%, 100% { transform: translateY(0) scale(1); }
       50% { transform: translateY(-6px) scale(1.03); }
     }
+    @keyframes drumShake {
+      0%, 100% { transform: rotate(0deg) scale(1.04); }
+      20% { transform: rotate(-4deg) scale(1.07); }
+      40% { transform: rotate(4deg) scale(1.07); }
+      60% { transform: rotate(-3deg) scale(1.05); }
+      80% { transform: rotate(3deg) scale(1.05); }
+    }
+    @keyframes malletSmash {
+      0% { transform: rotate(28deg) translateY(-14px) scale(1); }
+      35% { transform: rotate(48deg) translateY(-24px) scale(1.08); }
+      65% { transform: rotate(-36deg) translateY(12px) scale(1.14); }
+      82% { transform: rotate(-22deg) translateY(6px) scale(1.05); }
+      100% { transform: rotate(24deg) translateY(-12px) scale(1); }
+    }
+    @keyframes impactWave {
+      0% { opacity: 0.9; transform: scale(0.3); }
+      100% { opacity: 0; transform: scale(1.7); }
+    }
     @keyframes prizeJump {
       0% { opacity: 0; transform: translateY(18px) scale(0.5); }
       65% { opacity: 1; transform: translateY(-8px) scale(1.12); }
@@ -503,18 +521,20 @@
       color: #9a3412;
     }
     .opt-letter {
-      width: 32px;
-      height: 32px;
+      min-width: 78px;
+      height: 34px;
+      padding: 0 10px;
       border-radius: 10px;
       border: 2px solid #bae6fd;
       background: #fff;
       color: #0369a1;
       font-weight: 900;
-      font-size: 15.5px;
-      display: flex;
+      font-size: 14px;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      white-space: nowrap;
     }
     .opt-correct .opt-letter {
       background: #10b981;
@@ -719,18 +739,19 @@
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
     }
 
-    /* Bonus Interactive Stage (50 Modes) */
+    /* Bonus Interactive Stage (50 Modes + Golden Mallet) */
     .bonus-modal-box {
       max-width: 780px;
       border-color: #fbbf24;
       background: linear-gradient(180deg, #fffbeb 0%, #ffffff 45%, #f0f9ff 100%);
       text-align: center;
+      overflow: visible;
     }
     .bonus-stage-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
-      margin: 10px 0;
+      margin: 14px 0 10px;
     }
     @media (max-width: 600px) {
       .bonus-stage-grid { grid-template-columns: 1fr; }
@@ -762,6 +783,38 @@
     .bonus-slot-card.cht-themed:hover:not(.locked) {
       border-color: #0068B7;
     }
+    .bonus-slot-card.drum-rolling {
+      border-color: #f59e0b;
+      background: linear-gradient(180deg, #fef3c7, #fffbeb);
+      box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.38);
+      animation: drumShake 0.2s ease-in-out infinite;
+      z-index: 12;
+    }
+    .golden-mallet-wrap {
+      position: absolute;
+      top: -46px;
+      right: -18px;
+      width: 96px;
+      height: 96px;
+      pointer-events: none;
+      z-index: 25;
+      transform-origin: 82% 82%;
+      animation: malletSmash 0.36s cubic-bezier(0.3, 0.05, 0.25, 1) infinite;
+      filter: drop-shadow(0 8px 12px rgba(180, 83, 9, 0.45));
+    }
+    .mallet-impact-ring {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      width: 66px;
+      height: 66px;
+      margin-left: -33px;
+      border-radius: 50%;
+      border: 4px solid #f59e0b;
+      pointer-events: none;
+      z-index: 20;
+      animation: impactWave 0.36s ease-out infinite;
+    }
     .bonus-slot-card.chosen {
       border-color: #10b981;
       background: linear-gradient(180deg, #fef9c3, #ecfdf5);
@@ -780,7 +833,8 @@
       justify-content: center;
       animation: chestBounce 2.2s ease-in-out infinite;
     }
-    .bonus-slot-card.opened .bonus-slot-svg { animation: none; }
+    .bonus-slot-card.opened .bonus-slot-svg,
+    .bonus-slot-card.drum-rolling .bonus-slot-svg { animation: none; }
     .bonus-slot-label {
       font-size: 14px;
       font-weight: 900;
@@ -1014,10 +1068,29 @@
       padding: 2px;
       object-fit: contain;
     }
-    .custom-theme-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 130px; overflow-y: auto; }
+    .custom-theme-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 180px; overflow-y: auto; }
     .custom-theme-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12.5px; font-weight: 800;
+    }
+    .ai-q-manager-card {
+      border: 1.5px solid #c7d2fe;
+      border-radius: 12px;
+      background: #f8fafc;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+    }
+    .ai-q-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-top: 5px;
+      font-size: 12px;
     }
     .ai-chip {
       padding: 4px 10px; border-radius: 999px; background: #eef2ff; border: 1px solid #c7d2fe;
@@ -1464,11 +1537,11 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 8：🤖 AI 智慧出題 ================= -->
+  <!-- ================= 彈窗 8：🤖 AI 智慧出題與題目／主題自由管理 ================= -->
   <div id="ai-quiz-modal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-box animate-pop-in" style="max-width:520px;border-color:#a5b4fc;">
+    <div class="modal-box animate-pop-in" style="max-width:600px;border-color:#a5b4fc;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h2 style="margin:0;font-size:19px;font-weight:900;color:#4338ca;">🤖 AI 智慧出題（自動建立新主題）</h2>
+        <h2 style="margin:0;font-size:19px;font-weight:900;color:#4338ca;">🤖 AI 智慧出題與題庫自由管理</h2>
         <button id="btn-close-ai-quiz" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
       </div>
       <div class="setup-field">
@@ -1500,10 +1573,66 @@
         <label class="setup-label" for="input-gemini-key">🔑 Gemini API Key（僅存於本機瀏覽器，絕不上傳 GitHub）</label>
         <input id="input-gemini-key" type="password" class="setup-input" placeholder="貼上您的 AIza... 金鑰（可至 Google AI Studio 免費取得）" />
       </div>
-      <button id="btn-generate-ai-quiz" type="button" class="btn-start-challenge" style="width:100%;justify-content:center;font-size:15px;padding:11px;background:linear-gradient(135deg,#6366f1,#8b5cf6);">
-        ✨ AI 立即生成題庫並加入遊戲
-      </button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btn-generate-ai-quiz" type="button" class="btn-start-challenge" style="flex:2;justify-content:center;font-size:14.5px;padding:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);">
+          ✨ AI 立即生成題庫
+        </button>
+        <button id="btn-create-blank-theme" type="button" class="btn-pill btn-import" style="flex:1;min-height:42px;font-size:13px;">
+          ➕ 建立空白新主題
+        </button>
+      </div>
       <div id="ai-status-msg" style="margin-top:8px;font-size:13px;font-weight:800;color:#4338ca;"></div>
+
+      <!-- 📚 AI 與自訂主題／題目自由新增與刪除管理區 -->
+      <div style="margin-top:12px;padding-top:10px;border-top:2px dashed #c7d2fe;text-align:left;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:13.5px;font-weight:900;color:#312e81;">📚 AI／自訂主題與題目自由管理（可新增、編輯、刪除）</span>
+        </div>
+        <div id="ai-themes-manager-list" style="max-height:240px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 彈窗 8B：✏️ 新增／編輯單一題目彈窗 ================= -->
+  <div id="question-editor-modal" class="modal-overlay" role="dialog" aria-modal="true" style="z-index:60;">
+    <div class="modal-box animate-pop-in" style="max-width:480px;border-color:#818cf8;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 id="q-editor-title" style="margin:0;font-size:18px;font-weight:900;color:#4338ca;">➕ 新增題目</h2>
+        <button id="btn-close-q-editor" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
+      </div>
+      <div class="setup-field">
+        <label class="setup-label" for="qe-question">📝 題目內容</label>
+        <textarea id="qe-question" rows="2" class="setup-input" placeholder="請輸入題目問題..."></textarea>
+      </div>
+      <div class="setup-field">
+        <label class="setup-label" for="qe-opt0">1號答案內容</label>
+        <input id="qe-opt0" type="text" class="setup-input" placeholder="輸入第一個選項..." />
+      </div>
+      <div class="setup-field">
+        <label class="setup-label" for="qe-opt1">2號答案內容</label>
+        <input id="qe-opt1" type="text" class="setup-input" placeholder="輸入第二個選項..." />
+      </div>
+      <div class="setup-field">
+        <label class="setup-label" for="qe-opt2">3號答案內容</label>
+        <input id="qe-opt2" type="text" class="setup-input" placeholder="輸入第三個選項..." />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+        <div class="setup-field">
+          <label class="setup-label" for="qe-answer">✅ 正確答案</label>
+          <select id="qe-answer" class="setup-input">
+            <option value="0">1號答案</option>
+            <option value="1">2號答案</option>
+            <option value="2">3號答案</option>
+          </select>
+        </div>
+        <div class="setup-field">
+          <label class="setup-label" for="qe-tip">💡 答題解析（選填）</label>
+          <input id="qe-tip" type="text" class="setup-input" placeholder="答對或答錯後顯示的提醒..." />
+        </div>
+      </div>
+      <button id="btn-save-q-editor" type="button" class="btn-start-challenge" style="width:100%;justify-content:center;font-size:14.5px;padding:10px;">
+        💾 儲存題目
+      </button>
     </div>
   </div>
 
@@ -1906,6 +2035,11 @@
     let cachedZhVoice = null;
     let audioCtx = null;
 
+    // 三段背景音樂與 2 秒打鼓開獎控制器
+    let bgmLoopTimer = null;
+    let activeBgmMode = 'none'; // 'none' | 'lobby' | 'suspense' | 'drumroll'
+    let bonusRevealTimeout = null;
+
     let eventConfig = {
       title: '小小安全守護神',
       date: getTodayISO(),
@@ -2087,7 +2221,7 @@
       currentIndex = questionOrder.length > 0 ? questionOrder[0] : -1;
     }
 
-    // ==================== 4. 動態背景、音效、語音與煙火 ====================
+    // ==================== 4. 動態背景、三段動態背景音樂、音效、語音防卡死看門狗與煙火 ====================
     function updateDynamicBackground(idx) {
       const layer = document.getElementById('dynamic-bg-layer');
       if (!layer) return;
@@ -2126,6 +2260,294 @@
       return audioCtx;
     }
 
+    function stopAllBackgroundMusic() {
+      if (bgmLoopTimer) {
+        clearInterval(bgmLoopTimer);
+        clearTimeout(bgmLoopTimer);
+        bgmLoopTimer = null;
+      }
+      activeBgmMode = 'none';
+    }
+
+    // 🎵 第一段背景音樂：等待進入遊戲（準備好開始挑戰了嗎？）的輕快迎賓木琴背景音樂
+    function startLobbyBgm() {
+      if (!soundEnabled) { stopAllBackgroundMusic(); return; }
+      if (activeBgmMode === 'lobby' && bgmLoopTimer) return;
+      stopAllBackgroundMusic();
+      activeBgmMode = 'lobby';
+
+      const melody = [
+        523.25, 659.25, 783.99, 659.25,
+        587.33, 698.46, 880.00, 698.46,
+        523.25, 659.25, 783.99, 1046.50,
+        880.00, 783.99, 659.25, 587.33
+      ];
+      const bass = [
+        261.63, 0, 392.00, 0,
+        293.66, 0, 440.00, 0,
+        261.63, 0, 392.00, 0,
+        349.23, 0, 392.00, 0
+      ];
+      let step = 0;
+
+      const playLobbyStep = () => {
+        if (!soundEnabled || activeBgmMode !== 'lobby') return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx || ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+          const note = melody[step % melody.length];
+          const bNote = bass[step % bass.length];
+
+          if (note > 0) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(note, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(0.055, now + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
+          }
+
+          if (bNote > 0) {
+            const bOsc = ctx.createOscillator();
+            const bGain = ctx.createGain();
+            bOsc.type = 'triangle';
+            bOsc.frequency.setValueAtTime(bNote, now);
+            bGain.gain.setValueAtTime(0.001, now);
+            bGain.gain.exponentialRampToValueAtTime(0.038, now + 0.02);
+            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            bOsc.connect(bGain);
+            bGain.connect(ctx.destination);
+            bOsc.start(now);
+            bOsc.stop(now + 0.4);
+          }
+          step++;
+        } catch (e) {}
+      };
+
+      playLobbyStep();
+      bgmLoopTimer = setInterval(playLobbyStep, 360);
+    }
+
+    // 🥁 第二段背景音樂（階段 A）：進入開寶箱畫面時的緊張懸疑心跳配樂
+    function startBonusSuspenseBgm() {
+      if (!soundEnabled) { stopAllBackgroundMusic(); return; }
+      if (activeBgmMode === 'suspense' && bgmLoopTimer) return;
+      stopAllBackgroundMusic();
+      activeBgmMode = 'suspense';
+
+      const bassPattern = [110.0, 110.0, 116.54, 110.0, 130.81, 123.47, 116.54, 103.83];
+      const highTension = [440.0, 0, 466.16, 0, 523.25, 493.88, 466.16, 0];
+      let step = 0;
+
+      const playSuspenseStep = () => {
+        if (!soundEnabled || activeBgmMode !== 'suspense') return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx || ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+          const bFreq = bassPattern[step % bassPattern.length];
+          const hFreq = highTension[step % highTension.length];
+
+          const bOsc = ctx.createOscillator();
+          const bGain = ctx.createGain();
+          bOsc.type = 'triangle';
+          bOsc.frequency.setValueAtTime(bFreq, now);
+          bOsc.frequency.exponentialRampToValueAtTime(bFreq * 0.85, now + 0.22);
+          bGain.gain.setValueAtTime(0.001, now);
+          bGain.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          bOsc.connect(bGain);
+          bGain.connect(ctx.destination);
+          bOsc.start(now);
+          bOsc.stop(now + 0.25);
+
+          if (hFreq > 0) {
+            const hOsc = ctx.createOscillator();
+            const hGain = ctx.createGain();
+            hOsc.type = 'sine';
+            hOsc.frequency.setValueAtTime(hFreq, now);
+            hGain.gain.setValueAtTime(0.001, now);
+            hGain.gain.exponentialRampToValueAtTime(0.04, now + 0.02);
+            hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            hOsc.connect(hGain);
+            hGain.connect(ctx.destination);
+            hOsc.start(now);
+            hOsc.stop(now + 0.21);
+          }
+          step++;
+        } catch (e) {}
+      };
+
+      playSuspenseStep();
+      bgmLoopTimer = setInterval(playSuspenseStep, 280);
+    }
+
+    // 🥁 第二段背景音樂（階段 B）：選定寶箱後大金槌子敲擊＋2 秒由慢加快的緊張打鼓聲
+    function startTwoSecondDrumRoll() {
+      if (!soundEnabled) { stopAllBackgroundMusic(); return; }
+      stopAllBackgroundMusic();
+      activeBgmMode = 'drumroll';
+
+      const startTime = performance.now();
+      const durationMs = 1950;
+      let hitCount = 0;
+
+      const triggerDrumHit = () => {
+        if (!soundEnabled || activeBgmMode !== 'drumroll') return;
+        const elapsed = performance.now() - startTime;
+        if (elapsed >= durationMs) return;
+
+        const progress = Math.min(1, elapsed / durationMs);
+        try {
+          const ctx = getAudioContext();
+          if (ctx && ctx.state === 'running') {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const basePitch = 145 + progress * 135 + (hitCount % 2 === 0 ? 14 : 0);
+            osc.frequency.setValueAtTime(basePitch, now);
+            osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
+
+            const vol = 0.09 + progress * 0.11;
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(vol, now + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+
+            const bufSize = Math.floor(ctx.sampleRate * 0.05);
+            const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+            const data = noiseBuf.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+            const noise = ctx.createBufferSource();
+            noise.buffer = noiseBuf;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1100 + progress * 900, now);
+            const nGain = ctx.createGain();
+            nGain.gain.setValueAtTime(0.04 + progress * 0.06, now);
+            nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(ctx.destination);
+            noise.start(now);
+          }
+        } catch (e) {}
+
+        hitCount++;
+        const nextDelay = Math.max(48, Math.round(165 - progress * 115));
+        bgmLoopTimer = setTimeout(triggerDrumHit, nextDelay);
+      };
+
+      triggerDrumHit();
+    }
+
+    // 🎆 第三段背景音樂：開完寶箱時的歡樂慶祝進行曲 ＋ 高空放煙火音效
+    function playFireworkCelebrationBgm() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const fanfare = [
+          { f: 523.25, t: 0.00, d: 0.14 },
+          { f: 659.25, t: 0.13, d: 0.14 },
+          { f: 783.99, t: 0.26, d: 0.14 },
+          { f: 1046.50, t: 0.40, d: 0.34 },
+          { f: 783.99, t: 0.76, d: 0.16 },
+          { f: 1046.50, t: 0.94, d: 0.45 },
+          { f: 1174.66, t: 1.42, d: 0.16 },
+          { f: 1318.51, t: 1.60, d: 0.55 }
+        ];
+        fanfare.forEach(n => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f, now + n.t);
+          g.gain.setValueAtTime(0.001, now + n.t);
+          g.gain.exponentialRampToValueAtTime(0.16, now + n.t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.d + 0.02);
+        });
+
+        [0.15, 0.72, 1.35].forEach(offset => {
+          const whistle = ctx.createOscillator();
+          const wGain = ctx.createGain();
+          whistle.type = 'sine';
+          whistle.frequency.setValueAtTime(420, now + offset);
+          whistle.frequency.exponentialRampToValueAtTime(1450, now + offset + 0.26);
+          wGain.gain.setValueAtTime(0.001, now + offset);
+          wGain.gain.exponentialRampToValueAtTime(0.055, now + offset + 0.06);
+          wGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.27);
+          whistle.connect(wGain);
+          wGain.connect(ctx.destination);
+          whistle.start(now + offset);
+          whistle.stop(now + offset + 0.28);
+
+          const boomTime = now + offset + 0.27;
+          const boomLen = Math.floor(ctx.sampleRate * 0.48);
+          const boomBuf = ctx.createBuffer(1, boomLen, ctx.sampleRate);
+          const chData = boomBuf.getChannelData(0);
+          for (let i = 0; i < boomLen; i++) {
+            chData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / boomLen, 1.6);
+          }
+          const boomSrc = ctx.createBufferSource();
+          boomSrc.buffer = boomBuf;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(950, boomTime);
+          lp.frequency.exponentialRampToValueAtTime(180, boomTime + 0.45);
+          const bGain = ctx.createGain();
+          bGain.gain.setValueAtTime(0.24, boomTime);
+          bGain.gain.exponentialRampToValueAtTime(0.001, boomTime + 0.47);
+          boomSrc.connect(lp);
+          lp.connect(bGain);
+          bGain.connect(ctx.destination);
+          boomSrc.start(boomTime);
+
+          [1567.98, 2093.0, 2637.02].forEach((spFreq, sIdx) => {
+            const spOsc = ctx.createOscillator();
+            const spGain = ctx.createGain();
+            spOsc.type = 'sine';
+            spOsc.frequency.setValueAtTime(spFreq, boomTime + 0.04 + sIdx * 0.045);
+            spGain.gain.setValueAtTime(0.001, boomTime + 0.04 + sIdx * 0.045);
+            spGain.gain.exponentialRampToValueAtTime(0.045, boomTime + 0.06 + sIdx * 0.045);
+            spGain.gain.exponentialRampToValueAtTime(0.001, boomTime + 0.22 + sIdx * 0.045);
+            spOsc.connect(spGain);
+            spGain.connect(ctx.destination);
+            spOsc.start(boomTime + 0.04 + sIdx * 0.045);
+            spOsc.stop(boomTime + 0.24 + sIdx * 0.045);
+          });
+        });
+      } catch (e) {}
+    }
+
+    function syncBgmWithCurrentScreen() {
+      const bonusModal = document.getElementById('bonus-stage-modal');
+      if (bonusModal && bonusModal.classList.contains('open')) return;
+      const isAtStartGate = currentIndex >= 0 && QUESTIONS[currentIndex] && !isChallengeStarted && userStates[currentIndex]?.status === 'unanswered';
+      const isAllCompleted = currentIndex < 0 || !QUESTIONS[currentIndex];
+      if (isAtStartGate || isAllCompleted) {
+        startLobbyBgm();
+      } else {
+        stopAllBackgroundMusic();
+      }
+    }
+
     function playTone(freqs, type = 'triangle', step = 0.08, vol = 0.16) {
       if (!soundEnabled) return;
       try {
@@ -2149,7 +2571,7 @@
 
     const playCorrectSound = () => playTone([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.08, 0.16);
     const playWrongSound = () => playTone([349.23, 311.13], 'sine', 0.12, 0.14);
-    const playPrizeWinSound = () => playTone([523.25, 659.25, 783.99, 1046.5, 1318.5], 'triangle', 0.07, 0.18);
+    const playPrizeWinSound = () => playFireworkCelebrationBgm();
     const playCountdownBeep = (urgent) => playTone([urgent ? 880 : 660], 'sine', 0.05, 0.1);
     const playTimeUpSound = () => playTone([392, 349.23, 293.66], 'sawtooth', 0.14, 0.12);
 
@@ -2167,7 +2589,13 @@
     function pickBestZhVoice() {
       if (!('speechSynthesis' in window) || !window.speechSynthesis.getVoices) return null;
       const voices = window.speechSynthesis.getVoices();
-      return voices.find(v => /zh[-_]TW/i.test(v.lang)) || voices.find(v => /zh/i.test(v.lang)) || null;
+      if (!voices || voices.length === 0) return null;
+      return (
+        voices.find(v => /zh[-_]TW/i.test(v.lang) && /Microsoft|Google|Meijia|HsiaoChen|YunJhe/i.test(v.name)) ||
+        voices.find(v => /zh[-_]TW/i.test(v.lang)) ||
+        voices.find(v => /zh/i.test(v.lang)) ||
+        null
+      );
     }
     if ('speechSynthesis' in window) {
       cachedZhVoice = pickBestZhVoice();
@@ -2187,34 +2615,223 @@
       }
     }
 
-    function stopSpeech() {
-      isSpeakingNow = false;
-      updateReadAloudUI();
-      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    // ==================== 🛡️ TTS 語音防卡死看門狗與自動喚醒機制 ====================
+    let speechSessionToken = 0;
+    let speakStartDelayTimer = null;
+    let ttsWatchdogTimer = null;
+    let ttsChunkTimeoutTimer = null;
+    let ttsRetryAttempts = 0;
+    let currentUtteranceRef = null; // 防止 Chrome GC 提早回收 Utterance 導致 onend 不觸發
+
+    function clearTtsTimers() {
+      if (speakStartDelayTimer) {
+        clearTimeout(speakStartDelayTimer);
+        speakStartDelayTimer = null;
+      }
+      if (ttsWatchdogTimer) {
+        clearTimeout(ttsWatchdogTimer);
+        ttsWatchdogTimer = null;
+      }
+      if (ttsChunkTimeoutTimer) {
+        clearTimeout(ttsChunkTimeoutTimer);
+        ttsChunkTimeoutTimer = null;
+      }
     }
 
-    function speakCurrentQuestion(force = false) {
-      if ((!force && !ttsEnabled) || currentIndex < 0 || !QUESTIONS[currentIndex]) return;
-      if (!('speechSynthesis' in window)) return;
+    function stopSpeech() {
+      speechSessionToken++;
+      clearTtsTimers();
+      currentUtteranceRef = null;
+      isSpeakingNow = false;
+      updateReadAloudUI();
       try {
-        window.speechSynthesis.cancel();
-        const q = QUESTIONS[currentIndex];
-        const order = optionOrders[currentIndex] || [0, 1, 2];
-        const labels = ['A', 'B', 'C'];
-        const speech = `${q.q}。` + order.map((oIdx, dIdx) => `選項${labels[dIdx]}：${q.options[oIdx]}`).join('。');
-        const utter = new SpeechSynthesisUtterance(speech);
-        utter.lang = 'zh-TW';
-        utter.rate = ttsRate;
-        const v = cachedZhVoice || pickBestZhVoice();
-        if (v) utter.voice = v;
-        utter.onstart = () => { isSpeakingNow = true; updateReadAloudUI(); };
-        utter.onend = () => { isSpeakingNow = false; updateReadAloudUI(); };
-        utter.onerror = () => { isSpeakingNow = false; updateReadAloudUI(); };
-        isSpeakingNow = true;
-        updateReadAloudUI();
-        window.speechSynthesis.speak(utter);
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
       } catch (e) {}
     }
+
+    function forceRecoverSpeechEngine() {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        cachedZhVoice = pickBestZhVoice();
+      } catch (e) {}
+    }
+
+    function splitQuestionIntoChunks(rawQuestionText) {
+      const cleaned = String(rawQuestionText || '').replace(/\s+/g, ' ').trim();
+      if (!cleaned) return [];
+      // 依中文標點切分成短句，最後補上「請作答！」，嚴格不朗讀任何選項內容
+      const parts = cleaned
+        .split(/(?<=[，、。！？；：?!,;:])/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const chunks = parts.length > 0 ? parts : [cleaned];
+      chunks.push('請作答！');
+      return chunks;
+    }
+
+    function speakCurrentQuestion(force = false, isWatchdogRetry = false) {
+      if ((!force && !ttsEnabled) || currentIndex < 0 || !QUESTIONS[currentIndex]) return;
+      if (!('speechSynthesis' in window)) return;
+
+      if (!isWatchdogRetry) {
+        ttsRetryAttempts = 0;
+      }
+
+      // 先递增 session token 並清理舊排程，再緩衝 70ms 啟動，避免 cancel() 與 speak() 同毫秒死鎖
+      speechSessionToken++;
+      const mySession = speechSessionToken;
+      clearTtsTimers();
+
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {}
+
+      isSpeakingNow = true;
+      updateReadAloudUI();
+
+      speakStartDelayTimer = setTimeout(() => {
+        speakStartDelayTimer = null;
+        if (mySession !== speechSessionToken) return;
+
+        const q = QUESTIONS[currentIndex];
+        if (!q) {
+          stopSpeech();
+          return;
+        }
+
+        const chunks = splitQuestionIntoChunks(q.q);
+        let chunkIdx = 0;
+
+        const speakNextChunk = () => {
+          if (mySession !== speechSessionToken) return;
+          if (chunkIdx >= chunks.length) {
+            clearTtsTimers();
+            currentUtteranceRef = null;
+            isSpeakingNow = false;
+            updateReadAloudUI();
+            return;
+          }
+
+          const textPart = chunks[chunkIdx];
+          try {
+            if (window.speechSynthesis.paused) {
+              window.speechSynthesis.resume();
+            }
+          } catch (e) {}
+
+          const utter = new SpeechSynthesisUtterance(textPart);
+          currentUtteranceRef = utter;
+          utter.lang = 'zh-TW';
+          utter.rate = ttsRate;
+          utter.pitch = 1.0;
+          const v = cachedZhVoice || pickBestZhVoice();
+          if (v) utter.voice = v;
+
+          let chunkStarted = false;
+          let chunkFinished = false;
+
+          // 看門狗 1：若 1.6 秒內 onstart 未觸發，代表 Chrome TTS 引擎假死，自動重置並救援重試
+          clearTtsTimers();
+          ttsWatchdogTimer = setTimeout(() => {
+            if (mySession !== speechSessionToken || chunkStarted || chunkFinished) return;
+            forceRecoverSpeechEngine();
+            if (ttsRetryAttempts < 2) {
+              ttsRetryAttempts++;
+              speakCurrentQuestion(true, true);
+            } else {
+              isSpeakingNow = false;
+              updateReadAloudUI();
+            }
+          }, 1600);
+
+          // 看門狗 2：防止單句朗讀後 onend 遺失導致卡在下一句之前
+          const maxChunkDuration = Math.max(3200, Math.min(9000, textPart.length * 420));
+          ttsChunkTimeoutTimer = setTimeout(() => {
+            if (mySession !== speechSessionToken || chunkFinished) return;
+            chunkFinished = true;
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+            chunkIdx++;
+            speakNextChunk();
+          }, maxChunkDuration);
+
+          utter.onstart = () => {
+            if (mySession !== speechSessionToken) return;
+            chunkStarted = true;
+            if (ttsWatchdogTimer) {
+              clearTimeout(ttsWatchdogTimer);
+              ttsWatchdogTimer = null;
+            }
+            isSpeakingNow = true;
+            updateReadAloudUI();
+          };
+
+          utter.onend = () => {
+            if (mySession !== speechSessionToken || chunkFinished) return;
+            chunkFinished = true;
+            clearTtsTimers();
+            chunkIdx++;
+            setTimeout(() => {
+              if (mySession === speechSessionToken) speakNextChunk();
+            }, 45);
+          };
+
+          utter.onerror = (ev) => {
+            if (mySession !== speechSessionToken || chunkFinished) return;
+            chunkFinished = true;
+            clearTtsTimers();
+            if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) {
+              return;
+            }
+            forceRecoverSpeechEngine();
+            if (ttsRetryAttempts < 2) {
+              ttsRetryAttempts++;
+              speakCurrentQuestion(true, true);
+            } else {
+              isSpeakingNow = false;
+              updateReadAloudUI();
+            }
+          };
+
+          try {
+            window.speechSynthesis.speak(utter);
+            // 部分 Chromium 版本在 speak() 後需立刻呼叫一次 resume() 才會真正推動佇列
+            window.speechSynthesis.resume();
+          } catch (e) {
+            isSpeakingNow = false;
+            updateReadAloudUI();
+          }
+        };
+
+        speakNextChunk();
+      }, 70);
+    }
+
+    // 每 14 秒背景心跳喚醒：防止長時間開寶箱、簽名或待機後瀏覽器 TTS 進入休眠
+    setInterval(() => {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        if (!isSpeakingNow) {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          if (!cachedZhVoice) {
+            cachedZhVoice = pickBestZhVoice();
+          }
+        }
+      } catch (e) {}
+    }, 14000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && 'speechSynthesis' in window) {
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        } catch (e) {}
+      }
+    });
 
     let confettiParticles = [];
     let confettiAnimId = null;
@@ -2360,7 +2977,6 @@
           if (c && c.connected) c.publish(`cht_safety_game/${room}/to_phone`, raw, { qos: 1 });
         } catch (e) {}
       });
-      // 同步走標準 HTTPS 443 中繼通道（完全不受任何 Wi-Fi / 企業防火牆連接埠阻擋）
       try {
         fetch(`https://ntfy.sh/${encodeURIComponent(room + '_to_phone')}`, {
           method: 'POST',
@@ -2372,7 +2988,6 @@
     function handleIncomingPhoneMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'SUBMIT_SIGN' && msg.dataUrl) {
-        // 無論是否重複收到，都立刻回傳 ACK 確認回條給手機
         publishToPhone({ type: 'SIGN_RECEIVED_ACK', ackId: msg.msgId || '' });
         if (msg.msgId && processedMsgIds.has(msg.msgId)) return;
         if (msg.msgId) processedMsgIds.add(msg.msgId);
@@ -2400,7 +3015,6 @@
       hostNtfyController = new AbortController();
       const baseTopicUrl = `https://ntfy.sh/${encodeURIComponent(room + '_from_phone')}/json`;
 
-      // 1. 長連線即時串流監聽
       (async () => {
         while (!hostNtfyController.signal.aborted) {
           try {
@@ -2439,7 +3053,6 @@
         }
       })();
 
-      // 2. 高可靠短輪詢備援（放寬至 30s 容忍裝置時鐘誤差，並靠 msgId 去重）
       setInterval(async () => {
         try {
           const pollResp = await fetch(`${baseTopicUrl}?poll=1&since=30s`, { cache: 'no-store' });
@@ -2832,7 +3445,6 @@
           }
         })();
 
-        // 手機端也補上 1.2 秒短輪詢，確保筆電回傳的 ACK 確認回條與開獎通知秒速收到
         setInterval(async () => {
           try {
             const pollResp = await fetch(`${topicUrl}?poll=1&since=20s`, { cache: 'no-store' });
@@ -2948,7 +3560,6 @@
             pendingSignAckResolver = (ok) => { confirmed = ok; resolve(ok); };
           });
 
-          // 最多自動重試 5 次（每次間隔 1.2 秒），直到收到筆電回傳的 SIGN_RECEIVED_ACK 為止
           for (let attempt = 1; attempt <= 5; attempt++) {
             if (confirmed) break;
             submitBtn.textContent = attempt === 1
@@ -2983,12 +3594,11 @@
       });
     }
 
-    // ==================== 7. 50 種趣味開獎模式引擎 ====================
+    // ==================== 7. 50 種趣味開獎模式引擎 ＋ 大金槌子敲擊動畫 ====================
     function getTotalRemainingPrizes() {
       return prizes.reduce((acc, p) => acc + Math.max(0, p.count), 0);
     }
 
-    // 依目前剩餘數量進行加權抽取（數量多的品項出現機率高、數量少的大獎較少出現）
     function pickWeightedPrizeFromPool(pool) {
       const totalWeight = pool.reduce((sum, item) => sum + Math.max(0, item.weight), 0);
       if (totalWeight <= 0) return pool[Math.floor(Math.random() * pool.length)];
@@ -3003,7 +3613,6 @@
     function pickThreeSlotsWeightedByStock() {
       const available = prizes.filter(p => p.count > 0);
       if (available.length === 0) return [];
-      // 複製一份模擬庫存扣減，確保若某大獎只剩 1 個，不會同時在 3 個獎箱重複出現 2 次以上
       const virtualPool = available.map(p => ({ ...p, weight: p.count }));
       const slots = [];
       for (let i = 0; i < 3; i++) {
@@ -3023,6 +3632,31 @@
       const chosen = candidates[Math.floor(Math.random() * candidates.length)];
       usedBonusModes.push(chosen);
       return chosen;
+    }
+
+    function buildGoldenMalletSVG() {
+      return `
+        <svg viewBox="0 0 110 110" width="96" height="96" fill="none">
+          <defs>
+            <linearGradient id="goldHeadGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FEF08A"/>
+              <stop offset="45%" stop-color="#F59E0B"/>
+              <stop offset="100%" stop-color="#B45309"/>
+            </linearGradient>
+            <linearGradient id="goldHandleGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#92400E"/>
+              <stop offset="50%" stop-color="#D97706"/>
+              <stop offset="100%" stop-color="#78350F"/>
+            </linearGradient>
+          </defs>
+          <rect x="48" y="42" width="12" height="58" rx="6" transform="rotate(-35 54 70)" fill="url(#goldHandleGrad)" stroke="#451A03" stroke-width="2.5"/>
+          <rect x="18" y="16" width="60" height="34" rx="9" transform="rotate(-35 48 33)" fill="url(#goldHeadGrad)" stroke="#78350F" stroke-width="3"/>
+          <ellipse cx="26" cy="48" rx="7" ry="15" transform="rotate(-35 26 48)" fill="#FDE047" stroke="#92400E" stroke-width="2.5"/>
+          <ellipse cx="70" cy="18" rx="7" ry="15" transform="rotate(-35 70 18)" fill="#FDE047" stroke="#92400E" stroke-width="2.5"/>
+          <path d="M40 24 L52 16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+          <polygon points="14,16 17,22 23,23 18,27 19,33 14,29 9,33 10,27 5,23 11,22" fill="#FEF08A"/>
+        </svg>
+      `;
     }
 
     function buildModeSlotVisualSVG(modeKey, slotIdx) {
@@ -3101,6 +3735,10 @@
         showToast('🎁 獎品已全部抽完囉！如需補貨請點「抽獎品」設定', '🎁');
         return;
       }
+      if (bonusRevealTimeout) {
+        clearTimeout(bonusRevealTimeout);
+        bonusRevealTimeout = null;
+      }
       if (forceNewMode) currentBonusModeIndex = getNextRandomBonusModeIdx();
       currentChestSlots = pickThreeSlotsWeightedByStock();
       isChestOpenedForCurrent = false;
@@ -3119,6 +3757,7 @@
 
       renderBonusStage(modeObj);
       document.getElementById('bonus-stage-modal').classList.add('open');
+      startBonusSuspenseBgm();
     }
 
     function renderBonusStage(modeObj) {
@@ -3140,9 +3779,42 @@
     function handleBonusSlotPick(chosenIdx, modeObj) {
       if (isChestOpenedForCurrent || isBonusAnimating) return;
       isBonusAnimating = true;
-      isChestOpenedForCurrent = true;
       document.getElementById('btn-switch-bonus-mode').style.display = 'none';
       document.getElementById('select-bonus-mode').style.display = 'none';
+
+      const cards = document.querySelectorAll('#chests-stage .bonus-slot-card');
+      cards.forEach((card, idx) => {
+        card.classList.add('locked');
+        if (idx === chosenIdx) {
+          card.classList.add('drum-rolling');
+          const hintDiv = card.querySelector('div:last-child');
+          if (hintDiv) hintDiv.innerHTML = '<span style="font-size:12px;font-weight:800;color:#b45309;">開箱中</span>';
+          const waveDiv = document.createElement('div');
+          waveDiv.className = 'mallet-impact-ring';
+          card.appendChild(waveDiv);
+          const malletDiv = document.createElement('div');
+          malletDiv.className = 'golden-mallet-wrap';
+          malletDiv.innerHTML = buildGoldenMalletSVG();
+          card.appendChild(malletDiv);
+        } else {
+          card.style.opacity = '0.55';
+        }
+      });
+      document.getElementById('bonus-stage-title').textContent = '🔨 開箱中';
+      document.getElementById('bonus-stage-sub').textContent = '大金槌子敲擊中...';
+
+      startTwoSecondDrumRoll();
+
+      if (bonusRevealTimeout) clearTimeout(bonusRevealTimeout);
+      bonusRevealTimeout = setTimeout(() => {
+        bonusRevealTimeout = null;
+        revealBonusChestResult(chosenIdx, modeObj);
+      }, 2000);
+    }
+
+    function revealBonusChestResult(chosenIdx, modeObj) {
+      stopAllBackgroundMusic();
+      isChestOpenedForCurrent = true;
 
       const wonSlot = currentChestSlots[chosenIdx];
       const realPrize = prizes.find(p => p.id === wonSlot.id) || prizes.find(p => p.count > 0);
@@ -3172,10 +3844,15 @@
       playPrizeWinSound();
       launchConfetti('grand');
 
+      document.getElementById('bonus-stage-title').textContent = `🎊 驚喜揭曉！恭喜獲得好禮！`;
+      document.getElementById('bonus-stage-sub').textContent = '完成領獎簽名後，即可點擊下方「挑戰下一題」繼續！';
+
       const cards = document.querySelectorAll('#chests-stage .bonus-slot-card');
       cards.forEach((card, idx) => {
         const sp = currentChestSlots[idx];
         const iconStr = sp.icon || guessPrizeIcon(sp.name);
+        card.style.opacity = '';
+        card.classList.remove('drum-rolling');
         card.classList.add('opened', 'locked');
         if (idx === chosenIdx) {
           card.classList.add('chosen');
@@ -3286,14 +3963,21 @@
     function resetChallengeGate() {
       stopTimer();
       stopSpeech();
+      if (bonusRevealTimeout) {
+        clearTimeout(bonusRevealTimeout);
+        bonusRevealTimeout = null;
+      }
+      isBonusAnimating = false;
       timerSeconds = challengeSeconds;
       isChallengeStarted = false;
       isTimedOut = false;
       updateTimerUI();
+      syncBgmWithCurrentScreen();
     }
 
     function startChallengeCountdown() {
       if (currentIndex < 0) return;
+      stopAllBackgroundMusic();
       stopTimer();
       timerSeconds = challengeSeconds;
       isChallengeStarted = true;
@@ -3323,14 +4007,20 @@
     }
 
     function getNextUnansweredInOrder() {
+      const candidates = [];
       for (let i = 0; i < questionOrder.length; i++) {
         const idx = questionOrder[i];
-        if (userStates[idx] && userStates[idx].status === 'unanswered') return idx;
+        if (userStates[idx] && userStates[idx].status === 'unanswered') {
+          candidates.push(idx);
+        }
       }
-      return -1;
+      if (candidates.length === 0) return -1;
+      const filtered = candidates.length > 1 ? candidates.filter(idx => idx !== currentIndex) : candidates;
+      return filtered[Math.floor(Math.random() * filtered.length)];
     }
 
     function goToNextQuestion() {
+      questionOrder = generateSmartQuestionOrder(selectedThemes);
       const nextIdx = getNextUnansweredInOrder();
       currentIndex = nextIdx >= 0 ? nextIdx : -1;
       resetChallengeGate();
@@ -3459,10 +4149,24 @@
             <div style="font-size:38px;">🏆</div>
             <div style="flex:1;">
               <span class="feedback-badge">🌟 恭喜通關</span>
-              <p class="feedback-tip">可切換上方其他主題分頁繼續挑戰，或由主持人按「🎬 活動正式開始」重新開始！</p>
+              <p class="feedback-tip">可切換上方其他主題分頁繼續挑戰，或回到開始挑戰畫面迎接下一位挑戰者！</p>
             </div>
+            <button type="button" id="btn-back-to-start-gate" class="feedback-next-btn" style="background:#059669;">🏠 回到開始挑戰畫面</button>
           </div>
         `;
+        const backGateBtn = document.getElementById('btn-back-to-start-gate');
+        if (backGateBtn) {
+          backGateBtn.addEventListener('click', () => {
+            userStates = QUESTIONS.map(() => ({ status: 'unanswered', selectedOption: null, spun: false }));
+            optionOrders = QUESTIONS.map(() => createSingleRandomOptionOrder());
+            questionOrder = generateSmartQuestionOrder(selectedThemes);
+            currentIndex = getNextUnansweredInOrder();
+            resetChallengeGate();
+            saveProgress();
+            renderAll();
+          });
+        }
+        syncBgmWithCurrentScreen();
         return;
       }
 
@@ -3508,7 +4212,7 @@
 
       qText.textContent = q.q;
       const order = optionOrders[currentIndex] || [0, 1, 2];
-      const letters = ['A', 'B', 'C'];
+      const answerLabels = ['1號答案', '2號答案', '3號答案'];
       optsContainer.innerHTML = '';
 
       order.forEach((origIdx, dispIdx) => {
@@ -3531,7 +4235,7 @@
 
         btn.innerHTML = `
           <div style="display:flex;align-items:center;gap:12px;">
-            <span class="opt-letter">${letters[dispIdx]}</span>
+            <span class="opt-letter">${answerLabels[dispIdx]}</span>
             <span>${q.options[origIdx]}</span>
           </div>
           ${rightTag}
@@ -3553,7 +4257,7 @@
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0;">
               ${canOpenBonus ? `<button type="button" id="btn-reopen-bonus" class="feedback-next-btn" style="background:#f59e0b;">🎁 開啟驚喜獎品</button>` : ''}
-              ${hasNext ? `<button type="button" id="btn-inline-next" class="feedback-next-btn">挑戰下一題 ➡️</button>` : ''}
+              ${hasNext ? `<button type="button" id="btn-inline-next" class="feedback-next-btn">挑戰下一題 ➡️</button>` : `<button type="button" id="btn-finish-to-lobby" class="feedback-next-btn" style="background:#059669;">🏠 完成挑戰回首頁</button>`}
             </div>
           </div>
         `;
@@ -3561,6 +4265,8 @@
         if (reopenBtn) reopenBtn.addEventListener('click', () => openBonusStageModal(false));
         const nextInline = document.getElementById('btn-inline-next');
         if (nextInline) nextInline.addEventListener('click', goToNextQuestion);
+        const finishBtn = document.getElementById('btn-finish-to-lobby');
+        if (finishBtn) finishBtn.addEventListener('click', goToNextQuestion);
       } else if (st.status === 'wrong') {
         fbArea.classList.remove('hidden');
         fbArea.innerHTML = `
@@ -3570,11 +4276,13 @@
               <span class="feedback-badge" style="background:#fb923c;color:#fff;">安全小提醒</span>
               <p class="feedback-tip">${q.tip}</p>
             </div>
-            ${hasNext ? `<button type="button" id="btn-inline-next" class="feedback-next-btn">挑戰下一題 ➡️</button>` : ''}
+            ${hasNext ? `<button type="button" id="btn-inline-next" class="feedback-next-btn">挑戰下一題 ➡️</button>` : `<button type="button" id="btn-finish-to-lobby" class="feedback-next-btn" style="background:#059669;">🏠 完成挑戰回首頁</button>`}
           </div>
         `;
         const nextInline = document.getElementById('btn-inline-next');
         if (nextInline) nextInline.addEventListener('click', goToNextQuestion);
+        const finishBtn = document.getElementById('btn-finish-to-lobby');
+        if (finishBtn) finishBtn.addEventListener('click', goToNextQuestion);
       } else if (isTimedOut) {
         fbArea.classList.remove('hidden');
         fbArea.innerHTML = `
@@ -3790,43 +4498,18 @@
         return `<row r="${rowNum}"${heightAttr}>${cells}</row>`;
       }).join('');
 
-      // D 欄寬度設為 36（約 250px），列高設為 72pt（約 96px），讓圖片完全縮在格線內部不壓邊
       const colsXml = '<cols><col min="1" max="1" width="9" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="36" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="15" customWidth="1"/></cols>';
 
-      const stylesXml = `<?xml version="1.0" encoding="UTF-8"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <fonts count="2">
-    <font><sz val="11"/><name val="Microsoft JhengHei"/></font>
-    <font><b/><sz val="11"/><name val="Microsoft JhengHei"/></font>
-  </fonts>
-  <fills count="3">
-    <fill><patternFill patternType="none"/></fill>
-    <fill><patternFill patternType="gray125"/></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>
-  </fills>
-  <borders count="2">
-    <border><left/><right/><top/><bottom/><diagonal/></border>
-    <border>
-      <left style="thin"><color rgb="FF000000"/></left>
-      <right style="thin"><color rgb="FF000000"/></right>
-      <top style="thin"><color rgb="FF000000"/></top>
-      <bottom style="thin"><color rgb="FF000000"/></bottom>
-      <diagonal/>
-    </border>
-  </borders>
-  <cellStyleXfs count="1">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
-  </cellStyleXfs>
-  <cellXfs count="3">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
-      <alignment horizontal="center" vertical="center" wrapText="1"/>
-    </xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
-      <alignment horizontal="center" vertical="center" wrapText="1"/>
-    </xf>
-  </cellXfs>
-</styleSheet>`;
+      const stylesXml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+        '<fonts count="2"><font><sz val="11"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="11"/><name val="Microsoft JhengHei"/></font></fonts>',
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill></fills>',
+        '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>',
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
+        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs>',
+        '</styleSheet>'
+      ].join('');
 
       const files = {
         '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
@@ -3842,7 +4525,6 @@
       const anchorsXml = [];
       let imgSeq = 0;
 
-      // D 欄內部可用區域約 235px (2,238,000 EMU) × 96px (914,400 EMU)，圖片縮至 720,000 EMU 高並四邊留白，絕對不會壓到上下左右格線
       const maxCellInnerW = 1960000;
       const maxCellInnerH = 720000;
       const cellBoxW = 2238000;
@@ -4131,7 +4813,147 @@
       });
     }
 
-    // ==================== 10. Gemini AI 智慧出題 ====================
+    // ==================== 10. Gemini AI 智慧出題與 AI／自訂主題／題目自由管理 ====================
+    let expandedManagerThemeKeys = new Set();
+    let editingQuestionContext = null;
+
+    function syncAfterCustomThemesChanged(focusThemeKey = null) {
+      rebuildQuestionsAndThemes(true);
+      selectedThemes = selectedThemes.filter(k => ALL_THEME_KEYS.includes(k));
+      if (focusThemeKey && ALL_THEME_KEYS.includes(focusThemeKey)) {
+        selectedThemes = [focusThemeKey];
+      } else if (selectedThemes.length === 0) {
+        selectedThemes = ALL_THEME_KEYS.slice();
+      }
+      questionOrder = generateSmartQuestionOrder(selectedThemes);
+      currentIndex = getNextUnansweredInOrder();
+      resetChallengeGate();
+      saveProgress();
+      renderAll();
+      renderAiThemesManager();
+      renderExcelCustomList();
+    }
+
+    function openQuestionEditor(themeKey, qIndex = -1) {
+      const ct = customThemes.find(c => c.key === themeKey);
+      if (!ct) return;
+      editingQuestionContext = { themeKey, qIndex };
+      const titleEl = document.getElementById('q-editor-title');
+      const qInp = document.getElementById('qe-question');
+      const opt0Inp = document.getElementById('qe-opt0');
+      const opt1Inp = document.getElementById('qe-opt1');
+      const opt2Inp = document.getElementById('qe-opt2');
+      const ansSel = document.getElementById('qe-answer');
+      const tipInp = document.getElementById('qe-tip');
+
+      if (qIndex >= 0 && ct.questions[qIndex]) {
+        const item = ct.questions[qIndex];
+        titleEl.textContent = `✏️ 編輯題目（${ct.name} 第 ${qIndex + 1} 題）`;
+        qInp.value = item.q || '';
+        opt0Inp.value = item.options[0] || '';
+        opt1Inp.value = item.options[1] || '';
+        opt2Inp.value = item.options[2] || '';
+        ansSel.value = String(item.answer ?? 0);
+        tipInp.value = item.tip || '';
+      } else {
+        titleEl.textContent = `➕ 新增題目至「${ct.name}」`;
+        qInp.value = '';
+        opt0Inp.value = '';
+        opt1Inp.value = '';
+        opt2Inp.value = '';
+        ansSel.value = '0';
+        tipInp.value = '';
+      }
+      document.getElementById('question-editor-modal').classList.add('open');
+    }
+
+    function renderAiThemesManager() {
+      const container = document.getElementById('ai-themes-manager-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (customThemes.length === 0) {
+        container.innerHTML = '<div style="font-size:12px;color:#94a3b8;font-weight:700;padding:8px;text-align:center;background:#f8fafc;border-radius:10px;">目前尚未建立 AI 或自訂主題，可直接在上方輸入主題由 AI 生成，或按「➕ 建立空白新主題」手動新增！</div>';
+        return;
+      }
+
+      customThemes.forEach(ct => {
+        const isExpanded = expandedManagerThemeKeys.has(ct.key);
+        const card = document.createElement('div');
+        card.className = 'ai-q-manager-card';
+
+        const headerRow = document.createElement('div');
+        headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;';
+        headerRow.innerHTML = `
+          <div style="font-size:13px;font-weight:900;color:#1e1b4b;">
+            ${ct.icon} ${escapeXml(ct.name)} <span style="color:#6366f1;">（${ct.questions.length} 題）</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button type="button" class="btn-pill btn-import btn-add-q-to-theme" style="min-height:26px;font-size:11px;">➕ 新增題目</button>
+            <button type="button" class="btn-pill btn-mode-random btn-toggle-q-list" style="min-height:26px;font-size:11px;">${isExpanded ? '🔼 收合題目' : '🔽 檢視/管理題目'}</button>
+            <button type="button" class="btn-pill btn-reset btn-del-theme" style="min-height:26px;font-size:11px;">🗑️ 刪除此主題</button>
+          </div>
+        `;
+
+        headerRow.querySelector('.btn-add-q-to-theme').addEventListener('click', () => {
+          expandedManagerThemeKeys.add(ct.key);
+          openQuestionEditor(ct.key, -1);
+        });
+
+        headerRow.querySelector('.btn-toggle-q-list').addEventListener('click', () => {
+          if (expandedManagerThemeKeys.has(ct.key)) expandedManagerThemeKeys.delete(ct.key);
+          else expandedManagerThemeKeys.add(ct.key);
+          renderAiThemesManager();
+        });
+
+        headerRow.querySelector('.btn-del-theme').addEventListener('click', () => {
+          customThemes = customThemes.filter(x => x.key !== ct.key);
+          expandedManagerThemeKeys.delete(ct.key);
+          syncAfterCustomThemesChanged();
+          showToast(`已刪除主題「${ct.name}」！`, '🗑️');
+        });
+
+        card.appendChild(headerRow);
+
+        if (isExpanded) {
+          const qListWrap = document.createElement('div');
+          qListWrap.style.marginTop = '6px';
+          if (ct.questions.length === 0) {
+            qListWrap.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:4px 2px;">此主題尚無題目，請點上方「➕ 新增題目」。</div>';
+          } else {
+            const ansLabels = ['1號答案', '2號答案', '3號答案'];
+            ct.questions.forEach((item, qIdx) => {
+              const qItem = document.createElement('div');
+              qItem.className = 'ai-q-item';
+              qItem.innerHTML = `
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:900;color:#0f172a;">${qIdx + 1}. ${escapeXml(item.q)}</div>
+                  <div style="color:#475569;margin-top:2px;">
+                    ① ${escapeXml(item.options[0])} ｜ ② ${escapeXml(item.options[1])} ｜ ③ ${escapeXml(item.options[2])}
+                    <span style="color:#059669;font-weight:900;">（正解：${ansLabels[item.answer] || '1號答案'}）</span>
+                  </div>
+                </div>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  <button type="button" class="btn-pill btn-edit btn-edit-single-q" style="min-height:24px;padding:2px 7px;font-size:11px;">✏️ 編輯</button>
+                  <button type="button" class="btn-pill btn-reset btn-del-single-q" style="min-height:24px;padding:2px 7px;font-size:11px;">🗑️ 刪除</button>
+                </div>
+              `;
+              qItem.querySelector('.btn-edit-single-q').addEventListener('click', () => openQuestionEditor(ct.key, qIdx));
+              qItem.querySelector('.btn-del-single-q').addEventListener('click', () => {
+                ct.questions.splice(qIdx, 1);
+                syncAfterCustomThemesChanged();
+                showToast(`已刪除第 ${qIdx + 1} 題！`, '🗑️');
+              });
+              qListWrap.appendChild(qItem);
+            });
+          }
+          card.appendChild(qListWrap);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
     async function generateAiQuizWithGemini() {
       const topic = document.getElementById('input-ai-topic').value.trim();
       const count = Math.min(40, Math.max(1, parseInt(document.getElementById('input-ai-count').value, 10) || 10));
@@ -4185,21 +5007,30 @@
         return;
       }
 
-      const key = `ai_${Date.now()}`;
-      customThemes.push({ key, name: topic, icon: '🤖', questions: generatedQuestions });
-      rebuildQuestionsAndThemes(true);
-      selectedThemes = [key];
-      questionOrder = generateSmartQuestionOrder(selectedThemes);
-      currentIndex = getNextUnansweredInOrder();
-      resetChallengeGate();
-      saveProgress();
-      renderAll();
-      statusEl.textContent = `✅ 成功建立 AI 主題「${topic}」（共 ${generatedQuestions.length} 題）！`;
+      const existing = customThemes.find(c => c.name === topic);
+      let targetKey = '';
+      if (existing) {
+        existing.questions.push(...generatedQuestions);
+        targetKey = existing.key;
+      } else {
+        targetKey = `ai_${Date.now()}`;
+        customThemes.push({ key: targetKey, name: topic, icon: '🤖', questions: generatedQuestions });
+      }
+      expandedManagerThemeKeys.add(targetKey);
+      syncAfterCustomThemesChanged(targetKey);
+      statusEl.textContent = `✅ 成功建立 AI 主題「${topic}」（共 ${generatedQuestions.length} 題），可在下方自由新增或刪除題目！`;
       showToast(`🤖 AI 已生成「${topic}」共 ${generatedQuestions.length} 題！`, '🤖');
     }
 
     // ==================== 11. 彈窗與事件綁定 ====================
     function initEventBindings() {
+      const unlockAudioAndSyncBgm = () => {
+        getAudioContext();
+        syncBgmWithCurrentScreen();
+      };
+      document.addEventListener('pointerdown', unlockAudioAndSyncBgm, { once: true });
+      document.addEventListener('keydown', unlockAudioAndSyncBgm, { once: true });
+
       const hostCanvas = document.getElementById('host-sign-canvas');
       if (hostCanvas) {
         hostSignCanvasCtx = initSignatureCanvas(hostCanvas, () => { hostSignHasStroke = true; });
@@ -4261,7 +5092,7 @@
       });
       selBonus.addEventListener('change', () => {
         const idx = BONUS_MODES.findIndex(m => m.key === selBonus.value);
-        if (idx >= 0 && !isChestOpenedForCurrent) {
+        if (idx >= 0 && !isChestOpenedForCurrent && !isBonusAnimating) {
           currentBonusModeIndex = idx;
           const m = BONUS_MODES[idx];
           document.getElementById('bonus-mode-badge').textContent = `${m.icon} ${m.name}`;
@@ -4272,7 +5103,7 @@
       });
 
       document.getElementById('btn-switch-bonus-mode').addEventListener('click', () => {
-        if (isChestOpenedForCurrent) return;
+        if (isChestOpenedForCurrent || isBonusAnimating) return;
         currentBonusModeIndex = getNextRandomBonusModeIdx();
         const m = BONUS_MODES[currentBonusModeIndex];
         selBonus.value = m.key;
@@ -4283,9 +5114,20 @@
       });
 
       document.getElementById('btn-close-bonus-stage').addEventListener('click', () => {
+        if (bonusRevealTimeout) {
+          clearTimeout(bonusRevealTimeout);
+          bonusRevealTimeout = null;
+        }
+        isBonusAnimating = false;
         document.getElementById('bonus-stage-modal').classList.remove('open');
+        syncBgmWithCurrentScreen();
       });
       document.getElementById('btn-chest-next-q').addEventListener('click', () => {
+        if (bonusRevealTimeout) {
+          clearTimeout(bonusRevealTimeout);
+          bonusRevealTimeout = null;
+        }
+        isBonusAnimating = false;
         document.getElementById('bonus-stage-modal').classList.remove('open');
         goToNextQuestion();
       });
@@ -4311,7 +5153,10 @@
       });
       document.getElementById('btn-read-aloud').addEventListener('click', () => {
         if (isSpeakingNow) stopSpeech();
-        else speakCurrentQuestion(true);
+        else {
+          forceRecoverSpeechEngine();
+          speakCurrentQuestion(true);
+        }
       });
       document.getElementById('btn-tts-rate').addEventListener('click', () => {
         const rates = [0.85, 1.0, 1.15];
@@ -4324,7 +5169,13 @@
         soundEnabled = !soundEnabled;
         saveProgress();
         renderStats();
-        showToast(soundEnabled ? '已開啟音效' : '已關閉音效', soundEnabled ? '🔊' : '🔇');
+        if (soundEnabled) {
+          getAudioContext();
+          syncBgmWithCurrentScreen();
+        } else {
+          stopAllBackgroundMusic();
+        }
+        showToast(soundEnabled ? '已開啟音效與背景音樂' : '已關閉音效與背景音樂', soundEnabled ? '🔊' : '🔇');
       });
       document.getElementById('btn-sign-toggle').addEventListener('click', () => {
         signatureEnabled = !signatureEnabled;
@@ -4616,11 +5467,63 @@
           const savedKey = localStorage.getItem('gemini_api_key_local');
           if (savedKey) document.getElementById('input-gemini-key').value = savedKey;
         } catch (e) {}
+        renderAiThemesManager();
         aiModal.classList.add('open');
       });
       document.getElementById('btn-close-ai-quiz').addEventListener('click', () => aiModal.classList.remove('open'));
       document.querySelectorAll('.ai-chip').forEach(ch => ch.addEventListener('click', () => { document.getElementById('input-ai-topic').value = ch.dataset.topic; }));
       document.getElementById('btn-generate-ai-quiz').addEventListener('click', generateAiQuizWithGemini);
+
+      document.getElementById('btn-create-blank-theme').addEventListener('click', () => {
+        const topic = document.getElementById('input-ai-topic').value.trim();
+        const statusEl = document.getElementById('ai-status-msg');
+        if (!topic) {
+          statusEl.textContent = '⚠️ 請先在上方「主題名稱」輸入新主題名稱再按建立喔！';
+          return;
+        }
+        const existing = customThemes.find(c => c.name === topic);
+        if (existing) {
+          expandedManagerThemeKeys.add(existing.key);
+          renderAiThemesManager();
+          openQuestionEditor(existing.key, -1);
+          return;
+        }
+        const newKey = `custom_${Date.now()}`;
+        customThemes.push({ key: newKey, name: topic, icon: '📝', questions: [] });
+        expandedManagerThemeKeys.add(newKey);
+        syncAfterCustomThemesChanged(newKey);
+        statusEl.textContent = `✅ 已建立新主題「${topic}」，請新增題目！`;
+        openQuestionEditor(newKey, -1);
+      });
+
+      const qEditorModal = document.getElementById('question-editor-modal');
+      document.getElementById('btn-close-q-editor').addEventListener('click', () => qEditorModal.classList.remove('open'));
+      document.getElementById('btn-save-q-editor').addEventListener('click', () => {
+        if (!editingQuestionContext) return;
+        const ct = customThemes.find(c => c.key === editingQuestionContext.themeKey);
+        if (!ct) return;
+        const qText = document.getElementById('qe-question').value.trim();
+        const opt0 = document.getElementById('qe-opt0').value.trim();
+        const opt1 = document.getElementById('qe-opt1').value.trim();
+        const opt2 = document.getElementById('qe-opt2').value.trim();
+        const answer = Number(document.getElementById('qe-answer').value) || 0;
+        const tip = document.getElementById('qe-tip').value.trim() || '太棒了！你成功答對了這道題目！';
+
+        if (!qText || !opt0 || !opt1 || !opt2) {
+          showToast('請完整填寫題目與三個答案內容喔！', '⚠️');
+          return;
+        }
+        const newObj = { q: qText, options: [opt0, opt1, opt2], answer, tip };
+        if (editingQuestionContext.qIndex >= 0) {
+          ct.questions[editingQuestionContext.qIndex] = newObj;
+          showToast('已更新題目內容！', '✅');
+        } else {
+          ct.questions.push(newObj);
+          showToast(`已新增題目至「${ct.name}」！`, '➕');
+        }
+        qEditorModal.classList.remove('open');
+        syncAfterCustomThemesChanged(ct.key);
+      });
 
       const repModal = document.getElementById('report-backup-modal');
       function renderReportModal() {
@@ -4711,6 +5614,7 @@
       initEventBindings();
       renderAll();
       initHostMqttServer();
+      startLobbyBgm();
     }
   </script>
 </body>
