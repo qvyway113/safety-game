@@ -58,24 +58,6 @@
       0%, 100% { transform: translateY(0) scale(1); }
       50% { transform: translateY(-6px) scale(1.03); }
     }
-    @keyframes drumShake {
-      0%, 100% { transform: rotate(0deg) scale(1.04); }
-      20% { transform: rotate(-4deg) scale(1.07); }
-      40% { transform: rotate(4deg) scale(1.07); }
-      60% { transform: rotate(-3deg) scale(1.05); }
-      80% { transform: rotate(3deg) scale(1.05); }
-    }
-    @keyframes malletSmash {
-      0% { transform: rotate(28deg) translateY(-14px) scale(1); }
-      35% { transform: rotate(48deg) translateY(-24px) scale(1.08); }
-      65% { transform: rotate(-36deg) translateY(12px) scale(1.14); }
-      82% { transform: rotate(-22deg) translateY(6px) scale(1.05); }
-      100% { transform: rotate(24deg) translateY(-12px) scale(1); }
-    }
-    @keyframes impactWave {
-      0% { opacity: 0.9; transform: scale(0.3); }
-      100% { opacity: 0; transform: scale(1.7); }
-    }
     @keyframes prizeJump {
       0% { opacity: 0; transform: translateY(18px) scale(0.5); }
       65% { opacity: 1; transform: translateY(-8px) scale(1.12); }
@@ -84,6 +66,20 @@
     @keyframes pulseDanger {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.06); }
+    }
+    @keyframes drumShake {
+      0%, 100% { transform: rotate(0deg) scale(1.03); }
+      25% { transform: rotate(-2.5deg) scale(1.05); }
+      75% { transform: rotate(2.5deg) scale(1.05); }
+    }
+    @keyframes malletSmash {
+      0%, 100% { transform: rotate(-38deg) translate(8px, -10px); }
+      45% { transform: rotate(16deg) translate(-6px, 8px) scale(1.08); }
+      60% { transform: rotate(8deg) translate(-2px, 4px); }
+    }
+    @keyframes impactWave {
+      0% { opacity: 0.9; transform: scale(0.4); }
+      100% { opacity: 0; transform: scale(1.65); }
     }
     .animate-pop-in { animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .animate-gentle-shake { animation: gentleShake 0.42s ease-in-out; }
@@ -95,7 +91,7 @@
       top: 14px;
       left: 50%;
       transform: translateX(-50%) translateY(-16px);
-      z-index: 90;
+      z-index: 95;
       opacity: 0;
       pointer-events: none;
       transition: all 0.28s ease;
@@ -240,8 +236,28 @@
     .btn-map { background: #e0f2fe; color: #075985; border: 1.5px solid #bae6fd; }
     .btn-tts { background: #ecfdf5; color: #047857; border: 1.5px solid #6ee7b7; }
     .btn-tts.off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+    .btn-voice-cmd { background: #fff1f2; color: #be123c; border: 1.5px solid #fda4af; }
+    .btn-voice-cmd.listening {
+      background: #e11d48;
+      color: #fff;
+      border-color: #be123c;
+      animation: pulseDanger 1.1s infinite;
+    }
     .btn-sound { background: #fef9c3; color: #854d0e; border: 1.5px solid #fde047; }
     .btn-fullscreen { background: #1e293b; color: #fff; }
+
+    .pending-sign-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e11d48;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: 2px;
+    }
 
     /* Right CHT ESG Logo Box */
     .logo-box {
@@ -509,6 +525,11 @@
       background: #e0f2fe;
       border-color: #38bdf8;
     }
+    .option-btn.opt-pending-voice {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.28);
+    }
     .option-btn.opt-correct {
       background: #ecfdf5;
       border-color: #10b981;
@@ -522,19 +543,18 @@
     }
     .opt-letter {
       min-width: 78px;
-      height: 34px;
+      height: 32px;
       padding: 0 10px;
       border-radius: 10px;
       border: 2px solid #bae6fd;
       background: #fff;
       color: #0369a1;
       font-weight: 900;
-      font-size: 14px;
-      display: inline-flex;
+      font-size: 14.5px;
+      display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      white-space: nowrap;
     }
     .opt-correct .opt-letter {
       background: #10b981;
@@ -546,6 +566,38 @@
       border-color: #f97316;
       color: #fff;
     }
+
+    /* Voice Live Bar & Confirm Banner */
+    .voice-live-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff1f2;
+      border: 1.5px solid #fda4af;
+      border-radius: 12px;
+      padding: 5px 12px;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #be123c;
+    }
+    .voice-live-strip.active { display: flex; }
+    .voice-confirm-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border: 2.5px solid #f59e0b;
+      border-radius: 14px;
+      padding: 8px 14px;
+      margin-top: 8px;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #78350f;
+    }
+    .voice-confirm-banner.active { display: flex; }
 
     /* Feedback Area */
     #feedback-area { margin-top: 8px; }
@@ -745,13 +797,12 @@
       border-color: #fbbf24;
       background: linear-gradient(180deg, #fffbeb 0%, #ffffff 45%, #f0f9ff 100%);
       text-align: center;
-      overflow: visible;
     }
     .bonus-stage-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
-      margin: 14px 0 10px;
+      margin: 10px 0;
     }
     @media (max-width: 600px) {
       .bonus-stage-grid { grid-template-columns: 1fr; }
@@ -769,8 +820,9 @@
       cursor: pointer;
       transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
       position: relative;
-      min-height: 150px;
+      min-height: 156px;
       box-shadow: 0 6px 16px rgba(245, 158, 11, 0.14);
+      overflow: visible;
     }
     .bonus-slot-card.cht-themed {
       border-color: #bae6fd;
@@ -786,34 +838,8 @@
     .bonus-slot-card.drum-rolling {
       border-color: #f59e0b;
       background: linear-gradient(180deg, #fef3c7, #fffbeb);
-      box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.38);
-      animation: drumShake 0.2s ease-in-out infinite;
-      z-index: 12;
-    }
-    .golden-mallet-wrap {
-      position: absolute;
-      top: -46px;
-      right: -18px;
-      width: 96px;
-      height: 96px;
-      pointer-events: none;
-      z-index: 25;
-      transform-origin: 82% 82%;
-      animation: malletSmash 0.36s cubic-bezier(0.3, 0.05, 0.25, 1) infinite;
-      filter: drop-shadow(0 8px 12px rgba(180, 83, 9, 0.45));
-    }
-    .mallet-impact-ring {
-      position: absolute;
-      top: 18px;
-      left: 50%;
-      width: 66px;
-      height: 66px;
-      margin-left: -33px;
-      border-radius: 50%;
-      border: 4px solid #f59e0b;
-      pointer-events: none;
-      z-index: 20;
-      animation: impactWave 0.36s ease-out infinite;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+      animation: drumShake 0.16s infinite;
     }
     .bonus-slot-card.chosen {
       border-color: #10b981;
@@ -825,6 +851,30 @@
       border-color: #cbd5e1;
       background: #f8fafc;
     }
+    .golden-mallet-overlay {
+      position: absolute;
+      top: -22px;
+      right: -12px;
+      width: 82px;
+      height: 82px;
+      z-index: 25;
+      pointer-events: none;
+      transform-origin: 78% 82%;
+      animation: malletSmash 0.34s ease-in-out infinite;
+      filter: drop-shadow(0 6px 10px rgba(180, 83, 9, 0.45));
+    }
+    .mallet-impact-ring {
+      position: absolute;
+      top: 28%;
+      left: 50%;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      border-radius: 50%;
+      border: 4px solid #f59e0b;
+      pointer-events: none;
+      animation: impactWave 0.34s ease-out infinite;
+    }
     .bonus-slot-svg {
       width: 90px;
       height: 76px;
@@ -833,8 +883,7 @@
       justify-content: center;
       animation: chestBounce 2.2s ease-in-out infinite;
     }
-    .bonus-slot-card.opened .bonus-slot-svg,
-    .bonus-slot-card.drum-rolling .bonus-slot-svg { animation: none; }
+    .bonus-slot-card.opened .bonus-slot-svg { animation: none; }
     .bonus-slot-label {
       font-size: 14px;
       font-weight: 900;
@@ -857,6 +906,18 @@
       color: #fff;
     }
     .bonus-prize-tag.missed { background: #94a3b8; }
+
+    .win-seq-badge {
+      display: inline-block;
+      background: #e11d48;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 900;
+      padding: 2px 11px;
+      border-radius: 999px;
+      margin-right: 6px;
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.3);
+    }
 
     /* Signature Pad inside Bonus Modal */
     .sign-box-panel {
@@ -883,33 +944,66 @@
       touch-action: none;
     }
 
-    /* Dedicated Full-Screen Mobile Signature Mode (?sign=ROOM_ID) */
+    /* ================= 📱 Dedicated Full-Screen Mobile Signature Mode (?sign=ROOM_ID) ================= */
     #mobile-sign-screen {
       display: none;
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: linear-gradient(180deg, #0068B7 0%, #0284c7 22%, #f0f9ff 22%, #f8fafc 100%);
+      background: linear-gradient(180deg, #0068B7 0%, #0284c7 18%, #f0f9ff 18%, #f8fafc 100%);
       flex-direction: column;
-      padding: 14px;
+      padding: 10px 12px;
+      overflow-y: auto;
     }
     #mobile-sign-screen.active { display: flex; }
     .mob-header {
       color: #fff;
       text-align: center;
-      padding-bottom: 10px;
+      padding-bottom: 8px;
+      flex-shrink: 0;
     }
     .mob-card {
       flex: 1;
       background: #fff;
-      border-radius: 22px;
+      border-radius: 20px;
       border: 3px solid #bae6fd;
       box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
-      padding: 14px;
+      padding: 11px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      min-height: 0;
+    }
+    .mob-queue-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 2px;
+    }
+    .mob-queue-strip::-webkit-scrollbar { height: 4px; }
+    .mob-queue-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+    .mob-queue-chip.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+      transform: scale(1.03);
     }
     .mob-canvas-box {
       flex: 1;
@@ -919,7 +1013,7 @@
       background: #ffffff;
       overflow: hidden;
       touch-action: none;
-      min-height: 240px;
+      min-height: 190px;
     }
     #mobile-sign-canvas {
       width: 100%;
@@ -933,11 +1027,28 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 900;
       color: #cbd5e1;
       pointer-events: none;
     }
+    .mob-completed-box {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .mob-completed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 0;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .mob-completed-row:first-child { border-top: none; }
 
     /* Setup Form Styles */
     .setup-field { margin-bottom: 12px; text-align: left; }
@@ -1052,45 +1163,26 @@
     .report-stat-card { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px; text-align: center; }
     .report-stat-val { font-size: 19px; font-weight: 900; color: #0f172a; }
     .report-stat-lbl { font-size: 11px; font-weight: 800; color: #64748b; }
-    .report-log-list { max-height: 185px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .report-log-list { max-height: 215px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
     .report-log-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 6px 10px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: 12px; font-weight: 800;
+      padding: 7px 10px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: 12px; font-weight: 800;
     }
     .sig-thumb {
       height: auto;
-      max-height: 46px;
+      max-height: 44px;
       width: auto;
-      max-width: 140px;
+      max-width: 120px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
       padding: 2px;
       object-fit: contain;
     }
-    .custom-theme-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 180px; overflow-y: auto; }
+    .custom-theme-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 170px; overflow-y: auto; }
     .custom-theme-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12.5px; font-weight: 800;
-    }
-    .ai-q-manager-card {
-      border: 1.5px solid #c7d2fe;
-      border-radius: 12px;
-      background: #f8fafc;
-      padding: 8px 10px;
-      margin-bottom: 6px;
-    }
-    .ai-q-item {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 8px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      margin-top: 5px;
-      font-size: 12px;
     }
     .ai-chip {
       padding: 4px 10px; border-radius: 999px; background: #eef2ff; border: 1px solid #c7d2fe;
@@ -1116,40 +1208,61 @@
     </div>
   </div>
 
-  <!-- ================= 📱 手機專屬無線手寫簽名板畫面（當網址帶 ?sign=房間代碼 時啟動） ================= -->
+  <!-- ================= 📱 手機專屬無線手寫簽名板畫面（含獨立序號佇列 ＋ 退回重簽） ================= -->
   <section id="mobile-sign-screen">
     <div class="mob-header">
-      <div style="font-size:18px;font-weight:900;">📱 無線手寫簽名板</div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:3px;">
-        <span id="mob-conn-status" style="font-size:12.5px;font-weight:700;opacity:0.95;">
+      <div style="font-size:17px;font-weight:900;">📱 無線手寫簽名板（獨立序號領獎系統）</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:2px;">
+        <span id="mob-conn-status" style="font-size:12px;font-weight:700;opacity:0.95;">
           ⏳ 正在建立雙通道即時連線...
         </span>
         <button id="btn-mob-reconnect" type="button" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.6);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">
-          🔄 重連
+          🔄 同步
         </button>
       </div>
     </div>
+
     <div class="mob-card">
-      <div style="text-align:center;background:#fef3c7;border:2px solid #fbbf24;border-radius:14px;padding:8px 12px;">
-        <div style="font-size:12px;font-weight:800;color:#92400e;">目前領獎項目</div>
-        <div id="mob-prize-title" style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px;">
-          🎁 等待主畫面開獎（或可直接簽名）
+      <!-- 待簽收任務佇列（可自由點選任一號碼牌，不受順序限制） -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:12px;font-weight:900;color:#0369a1;">📋 待簽收佇列（點選參加者序號）：</span>
+          <span id="mob-pending-count" style="font-size:11.5px;font-weight:900;color:#e11d48;background:#ffe4e6;padding:1px 8px;border-radius:999px;">0 筆待簽</span>
+        </div>
+        <div id="mob-queue-list" class="mob-queue-strip"></div>
+      </div>
+
+      <!-- 目前鎖定簽收的序號與獎品卡 -->
+      <div style="text-align:center;background:#fef3c7;border:2px solid #fbbf24;border-radius:14px;padding:7px 10px;">
+        <div id="mob-selected-seq-label" style="font-size:11.5px;font-weight:900;color:#92400e;">目前核對領獎項目</div>
+        <div id="mob-prize-title" style="font-size:18.5px;font-weight:900;color:#0f172a;margin-top:1px;">
+          🎁 等待主畫面開獎...
         </div>
       </div>
 
+      <!-- 手寫簽名區 -->
       <div class="mob-canvas-box" id="mob-canvas-box">
         <div class="mob-placeholder" id="mob-placeholder">✍️ 請用手指在此處簽名</div>
         <canvas id="mobile-sign-canvas"></canvas>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;">
-        <button id="btn-mob-clear" type="button" style="background:#f1f5f9;color:#334155;border:2px solid #cbd5e1;border-radius:14px;padding:13px;font-size:16px;font-weight:900;">
+      <!-- 送出與清除按鈕 -->
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+        <button id="btn-mob-clear" type="button" style="background:#f1f5f9;color:#334155;border:2px solid #cbd5e1;border-radius:14px;padding:11px;font-size:15px;font-weight:900;">
           🧹 清除重寫
         </button>
-        <button id="btn-mob-submit" type="button" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-radius:14px;padding:13px;font-size:17px;font-weight:900;box-shadow:0 6px 16px rgba(16,185,129,0.3);">
+        <button id="btn-mob-submit" type="button" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-radius:14px;padding:11px;font-size:16px;font-weight:900;box-shadow:0 6px 16px rgba(16,185,129,0.3);">
           ✅ 確認送出簽名至筆電
         </button>
       </div>
+
+      <!-- 已完成簽收紀錄（支援一鍵退回重簽） -->
+      <details id="mob-completed-details" class="mob-completed-box">
+        <summary style="cursor:pointer;color:#047857;font-weight:900;user-select:none;">
+          ✅ 已完成簽收紀錄（<span id="mob-done-count">0</span> 筆｜點此展開可退回重簽）
+        </summary>
+        <div id="mob-completed-list" style="margin-top:6px;max-height:110px;overflow-y:auto;"></div>
+      </details>
     </div>
   </section>
 
@@ -1191,7 +1304,7 @@
             <span>📄</span><span>範例檔</span>
           </button>
           <button id="btn-report-backup" type="button" class="btn-pill btn-report">
-            <span>📊</span><span>戰報／簽名匯出</span>
+            <span>📊</span><span>戰報／簽名匯出</span><span id="header-pending-sign-badge" class="pending-sign-pill" style="display:none;">0</span>
           </button>
           <button id="btn-official-start" type="button" class="btn-pill btn-official-start" title="一鍵清除測試作答、清空測試簽名明細，並將獎品庫存恢復為初始設定數量（需主持人密碼）">
             <span>🎬</span><span>活動正式開始</span>
@@ -1204,6 +1317,9 @@
           </button>
           <button id="btn-tts" type="button" class="btn-pill btn-tts">
             <span id="tts-icon">🗣️</span><span id="tts-label">語音開</span>
+          </button>
+          <button id="btn-voice-cmd" type="button" class="btn-pill btn-voice-cmd" title="開啟麥克風聲控作答（說出 1號答案 / 2號答案 / 3號答案）">
+            <span id="voice-cmd-icon">🎙️</span><span id="voice-cmd-label">聲控關</span>
           </button>
           <button id="btn-sound" type="button" class="btn-pill btn-sound">
             <span id="sound-icon">🔊</span><span id="sound-label">音效開</span>
@@ -1269,17 +1385,31 @@
         <div id="challenge-gate-overlay" class="challenge-gate animate-pop-in">
           <div style="font-size:44px;line-height:1;">⏱️</div>
           <h3 style="margin:0;font-size:22px;font-weight:900;color:#0f172a;">準備好接受挑戰嗎?</h3>
-          <p id="gate-desc" style="margin:0;font-size:14.5px;font-weight:700;color:#475569;max-width:380px;">
+          <p id="gate-desc" style="margin:0;font-size:14.5px;font-weight:700;color:#475569;max-width:420px;">
             按下按鈕後會立刻揭曉題目並開始 <strong>30 秒倒數計時</strong>，看看你能不能在時間內答對！
           </p>
+          <div id="gate-voice-hint" style="display:none;font-size:13px;font-weight:900;color:#be123c;background:#fff1f2;border:1.5px solid #fda4af;padding:5px 14px;border-radius:999px;">
+            🎙️ 聲控聆聽中：可直接說「開始挑戰」進入本題，或說「下一題」隨機換題！
+          </div>
           <button id="btn-start-challenge" type="button" class="btn-start-challenge">
             <span>🚀</span><span id="gate-btn-label">開始挑戰（倒數 30 秒）</span>
           </button>
         </div>
 
         <div id="quiz-content-inner" class="quiz-content-blurred">
+          <div id="voice-live-strip" class="voice-live-strip">
+            <span id="voice-live-status">🎙️ 麥克風聆聽中：請直接說出「1號答案」、「2號答案」或「3號答案」</span>
+            <span id="voice-heard-text" style="color:#0369a1;"></span>
+          </div>
           <h2 id="question-text">載入題目中...</h2>
           <div id="options-container" class="options-grid"></div>
+          <div id="voice-confirm-banner" class="voice-confirm-banner animate-pop-in">
+            <span id="voice-confirm-msg">🤔 是否確定選擇這個答案？請說「確定」或「重選」</span>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" id="btn-voice-confirm-yes" class="btn-pill btn-official-start">✅ 確定</button>
+              <button type="button" id="btn-voice-confirm-no" class="btn-pill btn-reset">🔄 重選</button>
+            </div>
+          </div>
           <div id="feedback-area" class="hidden"></div>
         </div>
       </div>
@@ -1313,7 +1443,7 @@
     </footer>
   </main>
 
-  <!-- ================= 彈窗 1：🎁 50 種趣味開獎互動舞台 ＋ 領獎手寫簽名區 ================= -->
+  <!-- ================= 彈窗 1：🎁 50 種趣味開獎互動舞台 ＋ 獨立序號領獎簽名區 ================= -->
   <div id="bonus-stage-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box bonus-modal-box animate-pop-in">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
@@ -1332,7 +1462,7 @@
         <button id="btn-close-bonus-stage" type="button" style="font-size:20px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
       </div>
 
-      <h2 id="bonus-stage-title" style="margin:2px 0;font-size:21px;font-weight:900;color:#0f172a;">
+      <h2 id="bonus-stage-title" style="margin:2px 0;font-size:20px;font-weight:900;color:#0f172a;">
         🎉 答對了！請從 3 個選項中選 1 個開啟！
       </h2>
       <p id="bonus-stage-sub" style="margin:0;font-size:13px;font-weight:700;color:#64748b;">
@@ -1341,26 +1471,26 @@
 
       <div id="chests-stage" class="bonus-stage-grid"></div>
 
-      <div id="bonus-result-banner" style="display:none;margin-top:6px;padding:8px 14px;border-radius:14px;background:#ecfdf5;border:2px solid #10b981;">
-        <div id="bonus-win-headline" style="font-size:17px;font-weight:900;color:#065f46;"></div>
-        <div id="bonus-win-subline" style="font-size:12.5px;font-weight:700;color:#047857;margin-top:2px;"></div>
+      <div id="bonus-result-banner" style="display:none;margin-top:6px;padding:9px 14px;border-radius:14px;background:#ecfdf5;border:2px solid #10b981;">
+        <div id="bonus-win-headline" style="font-size:17.5px;font-weight:900;color:#065f46;"></div>
+        <div id="bonus-win-subline" style="font-size:12.5px;font-weight:800;color:#047857;margin-top:3px;"></div>
       </div>
 
-      <!-- ✍️ 領獎手寫簽名板（支援手機無線同步簽名 ＋ 本機直接簽名） -->
+      <!-- ✍️ 領獎手寫簽名板（支援手機待簽收佇列同步 ＋ 本機直接簽名） -->
       <div id="bonus-sign-section" class="sign-box-panel" style="display:none;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:13.5px;font-weight:900;color:#0369a1;">✍️ 領獎人手寫簽名（匯出 Excel 時將自動嵌入獎品旁）</span>
+          <span style="font-size:13.5px;font-weight:900;color:#0369a1;">✍️ 領獎人手寫簽名（可至旁邊手機簽名板依序號補簽，或直接於下方簽名）</span>
           <span id="bonus-phone-sync-badge" style="font-size:12px;font-weight:800;color:#0e7490;background:#ecfeff;padding:2px 9px;border-radius:999px;border:1px solid #67e8f9;">
-            📱 可用已連線手機簽名，或直接於下方簽名
+            📱 已推送至手機待簽收佇列
           </span>
         </div>
         <div id="host-sign-received-preview" style="display:none;margin-top:6px;padding:6px;background:#fff;border:2px solid #10b981;border-radius:12px;">
-          <div style="font-size:13px;font-weight:900;color:#059669;margin-bottom:4px;">✅ 已成功收到領獎人簽名！</div>
+          <div style="font-size:13px;font-weight:900;color:#059669;margin-bottom:4px;">✅ 本筆領獎人已完成簽名存檔！</div>
           <img id="host-sign-preview-img" alt="領獎人簽名" style="height:auto;max-height:84px;width:auto;max-width:280px;object-fit:contain;" />
         </div>
         <div id="host-local-sign-area">
           <div class="sign-canvas-wrap">
-            <canvas id="host-sign-canvas" width="380" height="96"></canvas>
+            <canvas id="host-sign-canvas" width="380" height="92"></canvas>
           </div>
           <div style="margin-top:6px;display:flex;justify-content:center;gap:8px;">
             <button id="btn-host-sign-clear" type="button" class="btn-pill btn-sample">🧹 清除重簽</button>
@@ -1371,7 +1501,7 @@
 
       <div style="margin-top:10px;display:flex;justify-content:center;gap:10px;">
         <button id="btn-chest-next-q" type="button" class="btn-start-challenge" style="font-size:15px;padding:9px 24px;">
-          <span>挑戰下一題</span><span>➡️</span>
+          <span>下一位挑戰（下一題）</span><span>➡️</span>
         </button>
       </div>
     </div>
@@ -1385,7 +1515,7 @@
         <button id="btn-close-phone-link" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
       </div>
       <p style="margin:0 0 10px;font-size:13px;font-weight:700;color:#475569;line-height:1.5;">
-        請用<strong>您的手機相機</strong>掃描下方 QR Code，手機將立刻變成專屬手寫簽名板！採用加密雲端通道，任何 Wi-Fi 或 4G/5G 網路皆可即時同步。
+        請用<strong>工作人員手機相機</strong>掃描下方 QR Code！每次開獎會自動發放獨立序號（<code>#01、#02...</code>）推送至手機待簽收佇列，舞台前可直接進行下一題不塞車。
       </p>
 
       <div id="qr-code-container" style="display:inline-flex;align-items:center;justify-content:center;padding:12px;background:#fff;border:3px solid #bae6fd;border-radius:18px;min-width:196px;min-height:196px;margin:4px auto;"></div>
@@ -1403,9 +1533,6 @@
       <div style="margin-top:8px;display:flex;gap:6px;">
         <input id="input-phone-sign-url" type="text" readonly class="setup-input" style="font-size:12px;background:#f8fafc;" />
         <button id="btn-copy-sign-url" type="button" class="btn-pill btn-mode-random" style="min-height:38px;">📋 複製網址</button>
-      </div>
-      <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#64748b;">
-        💡 提醒：房間代碼已改為永久記憶，重開筆電也不會變動，可直接將手機網址加入手機主畫面！
       </div>
     </div>
   </div>
@@ -1537,11 +1664,11 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 8：🤖 AI 智慧出題與題目／主題自由管理 ================= -->
+  <!-- ================= 彈窗 8：🤖 AI 智慧出題與題目自由管理 ================= -->
   <div id="ai-quiz-modal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-box animate-pop-in" style="max-width:600px;border-color:#a5b4fc;">
+    <div class="modal-box animate-pop-in" style="max-width:560px;border-color:#a5b4fc;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h2 style="margin:0;font-size:19px;font-weight:900;color:#4338ca;">🤖 AI 智慧出題與題庫自由管理</h2>
+        <h2 style="margin:0;font-size:19px;font-weight:900;color:#4338ca;">🤖 AI 智慧出題與自訂題庫管理</h2>
         <button id="btn-close-ai-quiz" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
       </div>
       <div class="setup-field">
@@ -1573,66 +1700,21 @@
         <label class="setup-label" for="input-gemini-key">🔑 Gemini API Key（僅存於本機瀏覽器，絕不上傳 GitHub）</label>
         <input id="input-gemini-key" type="password" class="setup-input" placeholder="貼上您的 AIza... 金鑰（可至 Google AI Studio 免費取得）" />
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;gap:8px;">
         <button id="btn-generate-ai-quiz" type="button" class="btn-start-challenge" style="flex:2;justify-content:center;font-size:14.5px;padding:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);">
           ✨ AI 立即生成題庫
         </button>
         <button id="btn-create-blank-theme" type="button" class="btn-pill btn-import" style="flex:1;min-height:42px;font-size:13px;">
-          ➕ 建立空白新主題
+          ➕ 建立空白主題
         </button>
       </div>
-      <div id="ai-status-msg" style="margin-top:8px;font-size:13px;font-weight:800;color:#4338ca;"></div>
+      <div id="ai-status-msg" style="margin-top:6px;font-size:12.5px;font-weight:800;color:#4338ca;"></div>
 
-      <!-- 📚 AI 與自訂主題／題目自由新增與刪除管理區 -->
-      <div style="margin-top:12px;padding-top:10px;border-top:2px dashed #c7d2fe;text-align:left;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <span style="font-size:13.5px;font-weight:900;color:#312e81;">📚 AI／自訂主題與題目自由管理（可新增、編輯、刪除）</span>
-        </div>
-        <div id="ai-themes-manager-list" style="max-height:240px;overflow-y:auto;"></div>
+      <!-- 📚 AI／自訂主題與題目自由增刪改管理區 -->
+      <div style="margin-top:10px;padding-top:10px;border-top:2px dashed #c7d2fe;text-align:left;">
+        <div style="font-size:13px;font-weight:900;color:#312e81;margin-bottom:4px;">📚 AI／自訂主題與題目管理（可刪除主題、新增／編輯／刪除單題）</div>
+        <div id="ai-manage-themes-list" class="custom-theme-list"></div>
       </div>
-    </div>
-  </div>
-
-  <!-- ================= 彈窗 8B：✏️ 新增／編輯單一題目彈窗 ================= -->
-  <div id="question-editor-modal" class="modal-overlay" role="dialog" aria-modal="true" style="z-index:60;">
-    <div class="modal-box animate-pop-in" style="max-width:480px;border-color:#818cf8;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h2 id="q-editor-title" style="margin:0;font-size:18px;font-weight:900;color:#4338ca;">➕ 新增題目</h2>
-        <button id="btn-close-q-editor" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
-      </div>
-      <div class="setup-field">
-        <label class="setup-label" for="qe-question">📝 題目內容</label>
-        <textarea id="qe-question" rows="2" class="setup-input" placeholder="請輸入題目問題..."></textarea>
-      </div>
-      <div class="setup-field">
-        <label class="setup-label" for="qe-opt0">1號答案內容</label>
-        <input id="qe-opt0" type="text" class="setup-input" placeholder="輸入第一個選項..." />
-      </div>
-      <div class="setup-field">
-        <label class="setup-label" for="qe-opt1">2號答案內容</label>
-        <input id="qe-opt1" type="text" class="setup-input" placeholder="輸入第二個選項..." />
-      </div>
-      <div class="setup-field">
-        <label class="setup-label" for="qe-opt2">3號答案內容</label>
-        <input id="qe-opt2" type="text" class="setup-input" placeholder="輸入第三個選項..." />
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
-        <div class="setup-field">
-          <label class="setup-label" for="qe-answer">✅ 正確答案</label>
-          <select id="qe-answer" class="setup-input">
-            <option value="0">1號答案</option>
-            <option value="1">2號答案</option>
-            <option value="2">3號答案</option>
-          </select>
-        </div>
-        <div class="setup-field">
-          <label class="setup-label" for="qe-tip">💡 答題解析（選填）</label>
-          <input id="qe-tip" type="text" class="setup-input" placeholder="答對或答錯後顯示的提醒..." />
-        </div>
-      </div>
-      <button id="btn-save-q-editor" type="button" class="btn-start-challenge" style="width:100%;justify-content:center;font-size:14.5px;padding:10px;">
-        💾 儲存題目
-      </button>
     </div>
   </div>
 
@@ -1669,9 +1751,9 @@
     </div>
   </div>
 
-  <!-- ================= 彈窗 10：📊 活動戰報、含手寫簽名圖片 Excel 匯出與備份 ================= -->
+  <!-- ================= 彈窗 10：📊 活動戰報、含手寫簽名圖片 Excel 匯出與退回重簽 ================= -->
   <div id="report-backup-modal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-box animate-pop-in" style="max-width:580px;border-color:#f59e0b;">
+    <div class="modal-box animate-pop-in" style="max-width:620px;border-color:#f59e0b;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h2 style="margin:0;font-size:19px;font-weight:900;color:#92400e;">📊 活動戰報與領獎簽名 Excel 匯出</h2>
         <button id="btn-close-report-backup" type="button" style="font-size:18px;font-weight:900;color:#64748b;padding:4px 8px;">✕</button>
@@ -1683,12 +1765,17 @@
         <div class="report-stat-card"><div id="rep-prizes-given" class="report-stat-val" style="color:#d97706;">0</div><div class="report-stat-lbl">已發出獎品</div></div>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <button id="btn-export-report-xlsx" type="button" class="btn-pill btn-import" style="flex:2;min-height:42px;font-size:13.5px;background:#10b981;color:#fff;border-color:#059669;">
-          📥 匯出含手寫簽名圖片 Excel (.xlsx)
+        <button id="btn-export-report-xlsx" type="button" class="btn-pill btn-import" style="flex:1;min-height:42px;font-size:13px;background:#10b981;color:#fff;border-color:#059669;">
+          📥 匯出 Excel (.xlsx)
+        </button>
+        <button id="btn-export-report-docx" type="button" class="btn-pill btn-mode-random" style="flex:1;min-height:42px;font-size:13px;background:#2563eb;color:#fff;border-color:#1d4ed8;">
+          📄 匯出 Word 領獎簽收單 (.docx)
         </button>
         <button id="btn-clear-prize-logs" type="button" class="btn-pill btn-reset" style="min-height:42px;font-size:12.5px;">🗑️ 清除明細</button>
       </div>
-      <div style="font-size:13px;font-weight:900;color:#0f172a;">🎁 中獎與領獎人簽名明細（C 欄獎品、D 欄內嵌手寫簽名圖）</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:13px;font-weight:900;color:#0f172a;">🎁 中獎與領獎人簽名明細（可隨時按「↩️ 退回補簽」重推至手機）</span>
+      </div>
       <div id="report-log-list" class="report-log-list"></div>
       <div style="margin-top:12px;padding-top:10px;border-top:2px dashed #e2e8f0;">
         <div style="font-size:13.5px;font-weight:900;color:#0f172a;margin-bottom:6px;">💾 完整設定與自訂題庫備份／還原 (.json)</div>
@@ -1920,7 +2007,7 @@
       return list;
     }
 
-    // ==================== 2. 50 種創意趣味開獎互動模式（30 種中華電信專屬 ＋ 20 種經典趣味） ====================
+    // ==================== 2. 50 種創意趣味開獎互動模式 ====================
     const BONUS_MODES = [
       { key: 'cht_5g_tower', cht: true, icon: '📡', name: '5G 超高速訊號基地台', prompt: '請選擇 1 座 5G 訊號基地台發射滿格電波！', labels: ['中華藍 5G 基地台', '光纖綠 5G 基地台', '活力橘 5G 基地台'], color: '#0068B7' },
       { key: 'cht_hinet_turtle', cht: true, icon: '🔌', name: 'HiNet 光世代「小烏龜」路由器', prompt: '請啟動 1 台光世代小烏龜點亮五盞綠燈！', labels: ['1 號光纖小烏龜', '2 號極速小烏龜', '3 號智慧小烏龜'], color: '#0284c7' },
@@ -1975,13 +2062,17 @@
     ];
 
     // ==================== 3. 應用程式狀態與儲存 ====================
-    const STORAGE_KEY = 'little_safety_guardian_v9_dual_sync';
+    const STORAGE_KEY = 'little_safety_guardian_v10_queue_sync';
     const HOST_PIN = '1111';
     const WHEEL_COLORS = ['#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ec4899'];
 
     function getTodayISO() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatSeqLabel(seqNum) {
+      return `#${String(seqNum || 1).padStart(2, '0')}`;
     }
 
     function guessPrizeIcon(name) {
@@ -2017,6 +2108,7 @@
 
     let prizes = getDefaultPrizes();
     let prizeLogs = [];
+    let prizeSeqCounter = 0;
     let userStates = [];
     let optionOrders = [];
     let selectedThemes = ['scam', 'cyber', 'privacy', 'bully'];
@@ -2035,11 +2127,6 @@
     let cachedZhVoice = null;
     let audioCtx = null;
 
-    // 三段背景音樂與 2 秒打鼓開獎控制器
-    let bgmLoopTimer = null;
-    let activeBgmMode = 'none'; // 'none' | 'lobby' | 'suspense' | 'drumroll'
-    let bonusRevealTimeout = null;
-
     let eventConfig = {
       title: '小小安全守護神',
       date: getTodayISO(),
@@ -2052,6 +2139,7 @@
     let currentChestSlots = [];
     let isChestOpenedForCurrent = false;
     let isBonusAnimating = false;
+    let bonusRevealTimeout = null;
 
     function createSingleRandomOptionOrder() {
       const arr = [0, 1, 2];
@@ -2133,6 +2221,18 @@
       return order;
     }
 
+    function normalizePrizeLogs() {
+      const total = prizeLogs.length;
+      prizeLogs.forEach((log, idx) => {
+        const fallbackSeq = total - idx;
+        if (!log.seqNo) log.seqNo = fallbackSeq;
+        if (!log.seqLabel) log.seqLabel = formatSeqLabel(log.seqNo);
+        if (!log.id) log.id = `log_legacy_${log.seqNo}_${idx}`;
+      });
+      const maxSeq = prizeLogs.reduce((m, l) => Math.max(m, Number(l.seqNo) || 0), 0);
+      prizeSeqCounter = Math.max(prizeSeqCounter, maxSeq);
+    }
+
     function saveProgress() {
       try {
         const stateByKey = {};
@@ -2148,6 +2248,7 @@
           selectedThemes,
           prizes,
           prizeLogs,
+          prizeSeqCounter,
           challengeSeconds,
           soundEnabled,
           ttsEnabled,
@@ -2161,7 +2262,7 @@
     function loadProgress() {
       rebuildQuestionsAndThemes(false);
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('little_safety_guardian_v9_dual_sync');
         if (raw) {
           const data = JSON.parse(raw);
           if (Array.isArray(data.customThemes)) {
@@ -2194,7 +2295,13 @@
               };
             });
           }
-          if (Array.isArray(data.prizeLogs)) prizeLogs = data.prizeLogs;
+          if (Array.isArray(data.prizeLogs)) {
+            prizeLogs = data.prizeLogs;
+            normalizePrizeLogs();
+          }
+          if (typeof data.prizeSeqCounter === 'number') {
+            prizeSeqCounter = Math.max(prizeSeqCounter, data.prizeSeqCounter);
+          }
           if ([0, 15, 30, 60].includes(Number(data.challengeSeconds))) {
             challengeSeconds = Number(data.challengeSeconds);
             timerSeconds = challengeSeconds;
@@ -2221,7 +2328,7 @@
       currentIndex = questionOrder.length > 0 ? questionOrder[0] : -1;
     }
 
-    // ==================== 4. 動態背景、三段動態背景音樂、音效、語音防卡死看門狗與煙火 ====================
+    // ==================== 4. 動態背景、三段 Web Audio 背景音樂、煙火與 TTS 防卡死看門狗 ====================
     function updateDynamicBackground(idx) {
       const layer = document.getElementById('dynamic-bg-layer');
       if (!layer) return;
@@ -2260,294 +2367,6 @@
       return audioCtx;
     }
 
-    function stopAllBackgroundMusic() {
-      if (bgmLoopTimer) {
-        clearInterval(bgmLoopTimer);
-        clearTimeout(bgmLoopTimer);
-        bgmLoopTimer = null;
-      }
-      activeBgmMode = 'none';
-    }
-
-    // 🎵 第一段背景音樂：等待進入遊戲（準備好開始挑戰了嗎？）的輕快迎賓木琴背景音樂
-    function startLobbyBgm() {
-      if (!soundEnabled) { stopAllBackgroundMusic(); return; }
-      if (activeBgmMode === 'lobby' && bgmLoopTimer) return;
-      stopAllBackgroundMusic();
-      activeBgmMode = 'lobby';
-
-      const melody = [
-        523.25, 659.25, 783.99, 659.25,
-        587.33, 698.46, 880.00, 698.46,
-        523.25, 659.25, 783.99, 1046.50,
-        880.00, 783.99, 659.25, 587.33
-      ];
-      const bass = [
-        261.63, 0, 392.00, 0,
-        293.66, 0, 440.00, 0,
-        261.63, 0, 392.00, 0,
-        349.23, 0, 392.00, 0
-      ];
-      let step = 0;
-
-      const playLobbyStep = () => {
-        if (!soundEnabled || activeBgmMode !== 'lobby') return;
-        try {
-          const ctx = getAudioContext();
-          if (!ctx || ctx.state !== 'running') return;
-          const now = ctx.currentTime;
-          const note = melody[step % melody.length];
-          const bNote = bass[step % bass.length];
-
-          if (note > 0) {
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(note, now);
-            g.gain.setValueAtTime(0.001, now);
-            g.gain.exponentialRampToValueAtTime(0.055, now + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-            osc.connect(g);
-            g.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.36);
-          }
-
-          if (bNote > 0) {
-            const bOsc = ctx.createOscillator();
-            const bGain = ctx.createGain();
-            bOsc.type = 'triangle';
-            bOsc.frequency.setValueAtTime(bNote, now);
-            bGain.gain.setValueAtTime(0.001, now);
-            bGain.gain.exponentialRampToValueAtTime(0.038, now + 0.02);
-            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-            bOsc.connect(bGain);
-            bGain.connect(ctx.destination);
-            bOsc.start(now);
-            bOsc.stop(now + 0.4);
-          }
-          step++;
-        } catch (e) {}
-      };
-
-      playLobbyStep();
-      bgmLoopTimer = setInterval(playLobbyStep, 360);
-    }
-
-    // 🥁 第二段背景音樂（階段 A）：進入開寶箱畫面時的緊張懸疑心跳配樂
-    function startBonusSuspenseBgm() {
-      if (!soundEnabled) { stopAllBackgroundMusic(); return; }
-      if (activeBgmMode === 'suspense' && bgmLoopTimer) return;
-      stopAllBackgroundMusic();
-      activeBgmMode = 'suspense';
-
-      const bassPattern = [110.0, 110.0, 116.54, 110.0, 130.81, 123.47, 116.54, 103.83];
-      const highTension = [440.0, 0, 466.16, 0, 523.25, 493.88, 466.16, 0];
-      let step = 0;
-
-      const playSuspenseStep = () => {
-        if (!soundEnabled || activeBgmMode !== 'suspense') return;
-        try {
-          const ctx = getAudioContext();
-          if (!ctx || ctx.state !== 'running') return;
-          const now = ctx.currentTime;
-          const bFreq = bassPattern[step % bassPattern.length];
-          const hFreq = highTension[step % highTension.length];
-
-          const bOsc = ctx.createOscillator();
-          const bGain = ctx.createGain();
-          bOsc.type = 'triangle';
-          bOsc.frequency.setValueAtTime(bFreq, now);
-          bOsc.frequency.exponentialRampToValueAtTime(bFreq * 0.85, now + 0.22);
-          bGain.gain.setValueAtTime(0.001, now);
-          bGain.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
-          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-          bOsc.connect(bGain);
-          bGain.connect(ctx.destination);
-          bOsc.start(now);
-          bOsc.stop(now + 0.25);
-
-          if (hFreq > 0) {
-            const hOsc = ctx.createOscillator();
-            const hGain = ctx.createGain();
-            hOsc.type = 'sine';
-            hOsc.frequency.setValueAtTime(hFreq, now);
-            hGain.gain.setValueAtTime(0.001, now);
-            hGain.gain.exponentialRampToValueAtTime(0.04, now + 0.02);
-            hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-            hOsc.connect(hGain);
-            hGain.connect(ctx.destination);
-            hOsc.start(now);
-            hOsc.stop(now + 0.21);
-          }
-          step++;
-        } catch (e) {}
-      };
-
-      playSuspenseStep();
-      bgmLoopTimer = setInterval(playSuspenseStep, 280);
-    }
-
-    // 🥁 第二段背景音樂（階段 B）：選定寶箱後大金槌子敲擊＋2 秒由慢加快的緊張打鼓聲
-    function startTwoSecondDrumRoll() {
-      if (!soundEnabled) { stopAllBackgroundMusic(); return; }
-      stopAllBackgroundMusic();
-      activeBgmMode = 'drumroll';
-
-      const startTime = performance.now();
-      const durationMs = 1950;
-      let hitCount = 0;
-
-      const triggerDrumHit = () => {
-        if (!soundEnabled || activeBgmMode !== 'drumroll') return;
-        const elapsed = performance.now() - startTime;
-        if (elapsed >= durationMs) return;
-
-        const progress = Math.min(1, elapsed / durationMs);
-        try {
-          const ctx = getAudioContext();
-          if (ctx && ctx.state === 'running') {
-            const now = ctx.currentTime;
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'triangle';
-            const basePitch = 145 + progress * 135 + (hitCount % 2 === 0 ? 14 : 0);
-            osc.frequency.setValueAtTime(basePitch, now);
-            osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
-
-            const vol = 0.09 + progress * 0.11;
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.exponentialRampToValueAtTime(vol, now + 0.008);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
-
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.1);
-
-            const bufSize = Math.floor(ctx.sampleRate * 0.05);
-            const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-            const data = noiseBuf.getChannelData(0);
-            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
-            const noise = ctx.createBufferSource();
-            noise.buffer = noiseBuf;
-            const filter = ctx.createBiquadFilter();
-            filter.type = 'bandpass';
-            filter.frequency.setValueAtTime(1100 + progress * 900, now);
-            const nGain = ctx.createGain();
-            nGain.gain.setValueAtTime(0.04 + progress * 0.06, now);
-            nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-            noise.connect(filter);
-            filter.connect(nGain);
-            nGain.connect(ctx.destination);
-            noise.start(now);
-          }
-        } catch (e) {}
-
-        hitCount++;
-        const nextDelay = Math.max(48, Math.round(165 - progress * 115));
-        bgmLoopTimer = setTimeout(triggerDrumHit, nextDelay);
-      };
-
-      triggerDrumHit();
-    }
-
-    // 🎆 第三段背景音樂：開完寶箱時的歡樂慶祝進行曲 ＋ 高空放煙火音效
-    function playFireworkCelebrationBgm() {
-      if (!soundEnabled) return;
-      try {
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-
-        const fanfare = [
-          { f: 523.25, t: 0.00, d: 0.14 },
-          { f: 659.25, t: 0.13, d: 0.14 },
-          { f: 783.99, t: 0.26, d: 0.14 },
-          { f: 1046.50, t: 0.40, d: 0.34 },
-          { f: 783.99, t: 0.76, d: 0.16 },
-          { f: 1046.50, t: 0.94, d: 0.45 },
-          { f: 1174.66, t: 1.42, d: 0.16 },
-          { f: 1318.51, t: 1.60, d: 0.55 }
-        ];
-        fanfare.forEach(n => {
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(n.f, now + n.t);
-          g.gain.setValueAtTime(0.001, now + n.t);
-          g.gain.exponentialRampToValueAtTime(0.16, now + n.t + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
-          osc.connect(g);
-          g.connect(ctx.destination);
-          osc.start(now + n.t);
-          osc.stop(now + n.t + n.d + 0.02);
-        });
-
-        [0.15, 0.72, 1.35].forEach(offset => {
-          const whistle = ctx.createOscillator();
-          const wGain = ctx.createGain();
-          whistle.type = 'sine';
-          whistle.frequency.setValueAtTime(420, now + offset);
-          whistle.frequency.exponentialRampToValueAtTime(1450, now + offset + 0.26);
-          wGain.gain.setValueAtTime(0.001, now + offset);
-          wGain.gain.exponentialRampToValueAtTime(0.055, now + offset + 0.06);
-          wGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.27);
-          whistle.connect(wGain);
-          wGain.connect(ctx.destination);
-          whistle.start(now + offset);
-          whistle.stop(now + offset + 0.28);
-
-          const boomTime = now + offset + 0.27;
-          const boomLen = Math.floor(ctx.sampleRate * 0.48);
-          const boomBuf = ctx.createBuffer(1, boomLen, ctx.sampleRate);
-          const chData = boomBuf.getChannelData(0);
-          for (let i = 0; i < boomLen; i++) {
-            chData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / boomLen, 1.6);
-          }
-          const boomSrc = ctx.createBufferSource();
-          boomSrc.buffer = boomBuf;
-          const lp = ctx.createBiquadFilter();
-          lp.type = 'lowpass';
-          lp.frequency.setValueAtTime(950, boomTime);
-          lp.frequency.exponentialRampToValueAtTime(180, boomTime + 0.45);
-          const bGain = ctx.createGain();
-          bGain.gain.setValueAtTime(0.24, boomTime);
-          bGain.gain.exponentialRampToValueAtTime(0.001, boomTime + 0.47);
-          boomSrc.connect(lp);
-          lp.connect(bGain);
-          bGain.connect(ctx.destination);
-          boomSrc.start(boomTime);
-
-          [1567.98, 2093.0, 2637.02].forEach((spFreq, sIdx) => {
-            const spOsc = ctx.createOscillator();
-            const spGain = ctx.createGain();
-            spOsc.type = 'sine';
-            spOsc.frequency.setValueAtTime(spFreq, boomTime + 0.04 + sIdx * 0.045);
-            spGain.gain.setValueAtTime(0.001, boomTime + 0.04 + sIdx * 0.045);
-            spGain.gain.exponentialRampToValueAtTime(0.045, boomTime + 0.06 + sIdx * 0.045);
-            spGain.gain.exponentialRampToValueAtTime(0.001, boomTime + 0.22 + sIdx * 0.045);
-            spOsc.connect(spGain);
-            spGain.connect(ctx.destination);
-            spOsc.start(boomTime + 0.04 + sIdx * 0.045);
-            spOsc.stop(boomTime + 0.24 + sIdx * 0.045);
-          });
-        });
-      } catch (e) {}
-    }
-
-    function syncBgmWithCurrentScreen() {
-      const bonusModal = document.getElementById('bonus-stage-modal');
-      if (bonusModal && bonusModal.classList.contains('open')) return;
-      const isAtStartGate = currentIndex >= 0 && QUESTIONS[currentIndex] && !isChallengeStarted && userStates[currentIndex]?.status === 'unanswered';
-      const isAllCompleted = currentIndex < 0 || !QUESTIONS[currentIndex];
-      if (isAtStartGate || isAllCompleted) {
-        startLobbyBgm();
-      } else {
-        stopAllBackgroundMusic();
-      }
-    }
-
     function playTone(freqs, type = 'triangle', step = 0.08, vol = 0.16) {
       if (!soundEnabled) return;
       try {
@@ -2571,9 +2390,178 @@
 
     const playCorrectSound = () => playTone([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.08, 0.16);
     const playWrongSound = () => playTone([349.23, 311.13], 'sine', 0.12, 0.14);
-    const playPrizeWinSound = () => playFireworkCelebrationBgm();
     const playCountdownBeep = (urgent) => playTone([urgent ? 880 : 660], 'sine', 0.05, 0.1);
     const playTimeUpSound = () => playTone([392, 349.23, 293.66], 'sawtooth', 0.14, 0.12);
+
+    // 三段 Web Audio API 動態背景音樂引擎
+    let currentBgmMode = 'none';
+    let bgmLoopTimer = null;
+
+    function stopAllBackgroundMusic() {
+      currentBgmMode = 'none';
+      if (bgmLoopTimer) {
+        clearTimeout(bgmLoopTimer);
+        bgmLoopTimer = null;
+      }
+    }
+
+    function startLobbyBgm() {
+      if (!soundEnabled) {
+        stopAllBackgroundMusic();
+        return;
+      }
+      if (currentBgmMode === 'lobby') return;
+      stopAllBackgroundMusic();
+      currentBgmMode = 'lobby';
+      const melody = [
+        [523.25, 0.34], [659.25, 0.34], [783.99, 0.34], [659.25, 0.34],
+        [587.33, 0.34], [783.99, 0.34], [880.00, 0.34], [783.99, 0.34],
+        [659.25, 0.34], [523.25, 0.34], [587.33, 0.34], [659.25, 0.34],
+        [523.25, 0.68], [0, 0.34]
+      ];
+      let stepIdx = 0;
+      function tickLobby() {
+        if (currentBgmMode !== 'lobby' || !soundEnabled) return;
+        const [freq, dur] = melody[stepIdx % melody.length];
+        stepIdx++;
+        if (freq > 0) {
+          try {
+            const ctx = getAudioContext();
+            if (ctx && ctx.state === 'running') {
+              const osc = ctx.createOscillator();
+              const g = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, ctx.currentTime);
+              g.gain.setValueAtTime(0.001, ctx.currentTime);
+              g.gain.exponentialRampToValueAtTime(0.055, ctx.currentTime + 0.03);
+              g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur * 0.92);
+              osc.connect(g);
+              g.connect(ctx.destination);
+              osc.start(ctx.currentTime);
+              osc.stop(ctx.currentTime + dur * 0.95);
+            }
+          } catch (e) {}
+        }
+        bgmLoopTimer = setTimeout(tickLobby, dur * 1000);
+      }
+      tickLobby();
+    }
+
+    function startBonusSuspenseBgm() {
+      if (!soundEnabled) {
+        stopAllBackgroundMusic();
+        return;
+      }
+      stopAllBackgroundMusic();
+      currentBgmMode = 'suspense';
+      const bassNotes = [130.81, 138.59, 130.81, 146.83];
+      let beat = 0;
+      function tickSuspense() {
+        if (currentBgmMode !== 'suspense' || !soundEnabled) return;
+        const freq = bassNotes[beat % bassNotes.length];
+        beat++;
+        try {
+          const ctx = getAudioContext();
+          if (ctx && ctx.state === 'running') {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            g.gain.setValueAtTime(0.001, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + 0.36);
+          }
+        } catch (e) {}
+        bgmLoopTimer = setTimeout(tickSuspense, 380);
+      }
+      tickSuspense();
+    }
+
+    function startTwoSecondDrumRoll() {
+      if (!soundEnabled) return;
+      stopAllBackgroundMusic();
+      currentBgmMode = 'drumroll';
+      const startTime = performance.now();
+      const durationMs = 1950;
+      function tickDrum() {
+        if (currentBgmMode !== 'drumroll' || !soundEnabled) return;
+        const elapsed = performance.now() - startTime;
+        if (elapsed >= durationMs) return;
+        const progress = elapsed / durationMs;
+        try {
+          const ctx = getAudioContext();
+          if (ctx && ctx.state === 'running') {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            const baseF = 160 + progress * 160;
+            osc.frequency.setValueAtTime(baseF, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(75, ctx.currentTime + 0.06);
+            g.gain.setValueAtTime(0.001, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.12 + progress * 0.08, ctx.currentTime + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.075);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + 0.08);
+          }
+        } catch (e) {}
+        const nextDelay = Math.max(42, Math.round(155 - progress * 110));
+        bgmLoopTimer = setTimeout(tickDrum, nextDelay);
+      }
+      tickDrum();
+    }
+
+    function playFireworkCelebrationBgm() {
+      if (!soundEnabled) return;
+      stopAllBackgroundMusic();
+      playTone([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], 'triangle', 0.065, 0.18);
+      try {
+        const ctx = getAudioContext();
+        if (!ctx || ctx.state !== 'running') return;
+        [0.15, 0.55, 0.95].forEach((offsetSec) => {
+          const bufferSize = Math.floor(ctx.sampleRate * 0.28);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.09));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1200, ctx.currentTime + offsetSec);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.14, ctx.currentTime + offsetSec);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offsetSec + 0.27);
+          noise.connect(filter);
+          filter.connect(g);
+          g.connect(ctx.destination);
+          noise.start(ctx.currentTime + offsetSec);
+        });
+      } catch (e) {}
+    }
+
+    function syncBgmWithCurrentScreen() {
+      if (!soundEnabled) {
+        stopAllBackgroundMusic();
+        return;
+      }
+      const bonusOpen = document.getElementById('bonus-stage-modal')?.classList.contains('open');
+      if (bonusOpen) {
+        if (!isChestOpenedForCurrent && !isBonusAnimating) startBonusSuspenseBgm();
+        return;
+      }
+      if (currentIndex < 0 || !isChallengeStarted) {
+        startLobbyBgm();
+      } else {
+        stopAllBackgroundMusic();
+      }
+    }
 
     let toastTimer = null;
     function showToast(text, icon = '✨') {
@@ -2586,16 +2574,16 @@
       toastTimer = setTimeout(() => box.classList.remove('show'), 2800);
     }
 
+    // ==================== TTS 語音朗讀（只唸題目結尾「請作答！」＋ 防卡死看門狗） ====================
+    let speechSessionToken = 0;
+    let speakStartDelayTimer = null;
+    let ttsWatchdogTimer = null;
+    let currentUtteranceRef = null;
+
     function pickBestZhVoice() {
       if (!('speechSynthesis' in window) || !window.speechSynthesis.getVoices) return null;
       const voices = window.speechSynthesis.getVoices();
-      if (!voices || voices.length === 0) return null;
-      return (
-        voices.find(v => /zh[-_]TW/i.test(v.lang) && /Microsoft|Google|Meijia|HsiaoChen|YunJhe/i.test(v.name)) ||
-        voices.find(v => /zh[-_]TW/i.test(v.lang)) ||
-        voices.find(v => /zh/i.test(v.lang)) ||
-        null
-      );
+      return voices.find(v => /zh[-_]TW/i.test(v.lang)) || voices.find(v => /zh/i.test(v.lang)) || null;
     }
     if ('speechSynthesis' in window) {
       cachedZhVoice = pickBestZhVoice();
@@ -2615,223 +2603,317 @@
       }
     }
 
-    // ==================== 🛡️ TTS 語音防卡死看門狗與自動喚醒機制 ====================
-    let speechSessionToken = 0;
-    let speakStartDelayTimer = null;
-    let ttsWatchdogTimer = null;
-    let ttsChunkTimeoutTimer = null;
-    let ttsRetryAttempts = 0;
-    let currentUtteranceRef = null; // 防止 Chrome GC 提早回收 Utterance 導致 onend 不觸發
-
     function clearTtsTimers() {
-      if (speakStartDelayTimer) {
-        clearTimeout(speakStartDelayTimer);
-        speakStartDelayTimer = null;
-      }
-      if (ttsWatchdogTimer) {
-        clearTimeout(ttsWatchdogTimer);
-        ttsWatchdogTimer = null;
-      }
-      if (ttsChunkTimeoutTimer) {
-        clearTimeout(ttsChunkTimeoutTimer);
-        ttsChunkTimeoutTimer = null;
-      }
+      if (speakStartDelayTimer) { clearTimeout(speakStartDelayTimer); speakStartDelayTimer = null; }
+      if (ttsWatchdogTimer) { clearTimeout(ttsWatchdogTimer); ttsWatchdogTimer = null; }
     }
 
     function stopSpeech() {
       speechSessionToken++;
       clearTtsTimers();
-      currentUtteranceRef = null;
       isSpeakingNow = false;
+      currentUtteranceRef = null;
       updateReadAloudUI();
-      try {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-        }
-      } catch (e) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     }
 
-    function forceRecoverSpeechEngine() {
-      try {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.resume();
-        cachedZhVoice = pickBestZhVoice();
-      } catch (e) {}
+    function splitQuestionIntoChunks(questionStr) {
+      const clean = String(questionStr || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return [];
+      const parts = clean.split(/(?<=[，、。！？；：])/g).map(s => s.trim()).filter(Boolean);
+      return parts.length > 0 ? parts : [clean];
     }
 
-    function splitQuestionIntoChunks(rawQuestionText) {
-      const cleaned = String(rawQuestionText || '').replace(/\s+/g, ' ').trim();
-      if (!cleaned) return [];
-      // 依中文標點切分成短句，最後補上「請作答！」，嚴格不朗讀任何選項內容
-      const parts = cleaned
-        .split(/(?<=[，、。！？；：?!,;:])/)
-        .map(s => s.trim())
-        .filter(Boolean);
-      const chunks = parts.length > 0 ? parts : [cleaned];
-      chunks.push('請作答！');
-      return chunks;
-    }
-
-    function speakCurrentQuestion(force = false, isWatchdogRetry = false) {
+    function speakCurrentQuestion(force = false, retryCount = 0) {
       if ((!force && !ttsEnabled) || currentIndex < 0 || !QUESTIONS[currentIndex]) return;
       if (!('speechSynthesis' in window)) return;
 
-      if (!isWatchdogRetry) {
-        ttsRetryAttempts = 0;
-      }
-
-      // 先递增 session token 並清理舊排程，再緩衝 70ms 啟動，避免 cancel() 與 speak() 同毫秒死鎖
-      speechSessionToken++;
-      const mySession = speechSessionToken;
+      const myToken = ++speechSessionToken;
       clearTtsTimers();
+      try { window.speechSynthesis.cancel(); } catch (e) {}
 
-      try {
-        window.speechSynthesis.cancel();
-      } catch (e) {}
+      const q = QUESTIONS[currentIndex];
+      const chunks = splitQuestionIntoChunks(q.q);
+      chunks.push('請作答！');
 
       isSpeakingNow = true;
       updateReadAloudUI();
 
       speakStartDelayTimer = setTimeout(() => {
-        speakStartDelayTimer = null;
-        if (mySession !== speechSessionToken) return;
+        if (myToken !== speechSessionToken) return;
+        let idx = 0;
 
-        const q = QUESTIONS[currentIndex];
-        if (!q) {
-          stopSpeech();
-          return;
-        }
-
-        const chunks = splitQuestionIntoChunks(q.q);
-        let chunkIdx = 0;
-
-        const speakNextChunk = () => {
-          if (mySession !== speechSessionToken) return;
-          if (chunkIdx >= chunks.length) {
-            clearTtsTimers();
-            currentUtteranceRef = null;
+        function speakNextChunk() {
+          if (myToken !== speechSessionToken) return;
+          if (idx >= chunks.length) {
             isSpeakingNow = false;
+            currentUtteranceRef = null;
             updateReadAloudUI();
             return;
           }
 
-          const textPart = chunks[chunkIdx];
-          try {
-            if (window.speechSynthesis.paused) {
-              window.speechSynthesis.resume();
-            }
-          } catch (e) {}
-
+          const textPart = chunks[idx];
           const utter = new SpeechSynthesisUtterance(textPart);
           currentUtteranceRef = utter;
           utter.lang = 'zh-TW';
           utter.rate = ttsRate;
-          utter.pitch = 1.0;
           const v = cachedZhVoice || pickBestZhVoice();
           if (v) utter.voice = v;
 
-          let chunkStarted = false;
-          let chunkFinished = false;
-
-          // 看門狗 1：若 1.6 秒內 onstart 未觸發，代表 Chrome TTS 引擎假死，自動重置並救援重試
-          clearTtsTimers();
+          let started = false;
+          if (ttsWatchdogTimer) clearTimeout(ttsWatchdogTimer);
           ttsWatchdogTimer = setTimeout(() => {
-            if (mySession !== speechSessionToken || chunkStarted || chunkFinished) return;
-            forceRecoverSpeechEngine();
-            if (ttsRetryAttempts < 2) {
-              ttsRetryAttempts++;
-              speakCurrentQuestion(true, true);
-            } else {
-              isSpeakingNow = false;
-              updateReadAloudUI();
+            if (myToken !== speechSessionToken) return;
+            if (!started) {
+              try {
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.resume();
+              } catch (e) {}
+              if (retryCount < 2) {
+                speakCurrentQuestion(force, retryCount + 1);
+              } else {
+                isSpeakingNow = false;
+                updateReadAloudUI();
+              }
             }
           }, 1600);
 
-          // 看門狗 2：防止單句朗讀後 onend 遺失導致卡在下一句之前
-          const maxChunkDuration = Math.max(3200, Math.min(9000, textPart.length * 420));
-          ttsChunkTimeoutTimer = setTimeout(() => {
-            if (mySession !== speechSessionToken || chunkFinished) return;
-            chunkFinished = true;
-            try { window.speechSynthesis.cancel(); } catch (e) {}
-            chunkIdx++;
-            speakNextChunk();
-          }, maxChunkDuration);
-
           utter.onstart = () => {
-            if (mySession !== speechSessionToken) return;
-            chunkStarted = true;
-            if (ttsWatchdogTimer) {
-              clearTimeout(ttsWatchdogTimer);
-              ttsWatchdogTimer = null;
-            }
-            isSpeakingNow = true;
-            updateReadAloudUI();
-          };
-
-          utter.onend = () => {
-            if (mySession !== speechSessionToken || chunkFinished) return;
-            chunkFinished = true;
-            clearTtsTimers();
-            chunkIdx++;
-            setTimeout(() => {
-              if (mySession === speechSessionToken) speakNextChunk();
-            }, 45);
-          };
-
-          utter.onerror = (ev) => {
-            if (mySession !== speechSessionToken || chunkFinished) return;
-            chunkFinished = true;
-            clearTtsTimers();
-            if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) {
-              return;
-            }
-            forceRecoverSpeechEngine();
-            if (ttsRetryAttempts < 2) {
-              ttsRetryAttempts++;
-              speakCurrentQuestion(true, true);
-            } else {
-              isSpeakingNow = false;
+            started = true;
+            if (ttsWatchdogTimer) { clearTimeout(ttsWatchdogTimer); ttsWatchdogTimer = null; }
+            if (myToken === speechSessionToken) {
+              isSpeakingNow = true;
               updateReadAloudUI();
             }
           };
 
+          utter.onend = () => {
+            if (ttsWatchdogTimer) { clearTimeout(ttsWatchdogTimer); ttsWatchdogTimer = null; }
+            if (myToken !== speechSessionToken) return;
+            idx++;
+            speakNextChunk();
+          };
+
+          utter.onerror = () => {
+            if (ttsWatchdogTimer) { clearTimeout(ttsWatchdogTimer); ttsWatchdogTimer = null; }
+            if (myToken !== speechSessionToken) return;
+            isSpeakingNow = false;
+            updateReadAloudUI();
+          };
+
           try {
-            window.speechSynthesis.speak(utter);
-            // 部分 Chromium 版本在 speak() 後需立刻呼叫一次 resume() 才會真正推動佇列
             window.speechSynthesis.resume();
+            window.speechSynthesis.speak(utter);
           } catch (e) {
             isSpeakingNow = false;
             updateReadAloudUI();
           }
-        };
+        }
 
         speakNextChunk();
-      }, 70);
+      }, 75);
     }
 
-    // 每 14 秒背景心跳喚醒：防止長時間開寶箱、簽名或待機後瀏覽器 TTS 進入休眠
+    // 14 秒背景心跳喚醒 TTS，防止 Chrome 長時間閒置休眠消音
     setInterval(() => {
-      if (!('speechSynthesis' in window)) return;
       try {
-        if (!isSpeakingNow) {
-          if (window.speechSynthesis.paused) {
-            window.speechSynthesis.resume();
-          }
-          if (!cachedZhVoice) {
-            cachedZhVoice = pickBestZhVoice();
-          }
+        if ('speechSynthesis' in window && !isSpeakingNow) {
+          window.speechSynthesis.resume();
         }
       } catch (e) {}
     }, 14000);
 
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && 'speechSynthesis' in window) {
+    // ==================== 5. 瀏覽器語音辨識聲控作答（支援隨時插話＋二次確認＋跨主題下一題） ====================
+    let voiceRecognition = null;
+    let voiceCmdActive = false;
+    let pendingVoiceChoiceIdx = null;
+    let pendingVoiceTimeout = null;
+
+    function clearPendingVoiceChoice() {
+      pendingVoiceChoiceIdx = null;
+      if (pendingVoiceTimeout) { clearTimeout(pendingVoiceTimeout); pendingVoiceTimeout = null; }
+      const banner = document.getElementById('voice-confirm-banner');
+      if (banner) banner.classList.remove('active');
+      document.querySelectorAll('#options-container .option-btn').forEach(b => b.classList.remove('opt-pending-voice'));
+    }
+
+    function promptVoiceChoiceConfirmation(origIdx, dispNumber) {
+      if (currentIndex < 0 || !QUESTIONS[currentIndex]) return;
+      const st = userStates[currentIndex];
+      if (!st || st.status !== 'unanswered' || isTimedOut) return;
+
+      stopSpeech();
+      pendingVoiceChoiceIdx = origIdx;
+
+      const btns = document.querySelectorAll('#options-container .option-btn');
+      btns.forEach((b, i) => b.classList.toggle('opt-pending-voice', i === dispNumber - 1));
+
+      const banner = document.getElementById('voice-confirm-banner');
+      const msgEl = document.getElementById('voice-confirm-msg');
+      if (banner && msgEl) {
+        msgEl.textContent = `🤔 你選擇了「${dispNumber}號答案」，是否確定選擇這個答案？（說「確定」或「重選」）`;
+        banner.classList.add('active');
+      }
+
+      if (ttsEnabled && 'speechSynthesis' in window) {
         try {
-          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(`你選擇了${dispNumber}號答案，是否確定選擇這個答案？`);
+          u.lang = 'zh-TW';
+          u.rate = 1.05;
+          const v = cachedZhVoice || pickBestZhVoice();
+          if (v) u.voice = v;
+          window.speechSynthesis.speak(u);
         } catch (e) {}
       }
-    });
+
+      if (pendingVoiceTimeout) clearTimeout(pendingVoiceTimeout);
+      pendingVoiceTimeout = setTimeout(() => clearPendingVoiceChoice(), 12000);
+    }
+
+    function parseVoiceTranscript(rawText) {
+      const t = String(rawText || '').replace(/\s+/g, '').trim();
+      if (!t) return null;
+
+      if (/下一題|換題|換一題|跳過/.test(t)) return { action: 'NEXT_QUESTION' };
+      if (/開始挑戰|開始答題|揭曉題目/.test(t)) return { action: 'START_CHALLENGE' };
+
+      if (pendingVoiceChoiceIdx !== null) {
+        if (/確定|是的|對|沒錯|確認|送出|好/.test(t)) return { action: 'CONFIRM_YES' };
+        if (/重選|不要|取消|換一個|錯了|不是/.test(t)) return { action: 'CONFIRM_NO' };
+      }
+
+      if (/1號答案|一號答案|1號|一號|選1|選一|第一個|答案1|答案一/.test(t)) return { action: 'SELECT_NUM', num: 1 };
+      if (/2號答案|二號答案|兩號答案|2號|二號|選2|選二|第二個|答案2|答案二/.test(t)) return { action: 'SELECT_NUM', num: 2 };
+      if (/3號答案|三號答案|3號|三號|選3|選三|第三個|答案3|答案三/.test(t)) return { action: 'SELECT_NUM', num: 3 };
+
+      return null;
+    }
+
+    function executeVoiceCommand(cmd) {
+      if (!cmd) return;
+      if (cmd.action === 'START_CHALLENGE') {
+        if (!isChallengeStarted && currentIndex >= 0) {
+          stopSpeech();
+          startChallengeCountdown();
+        }
+        return;
+      }
+      if (cmd.action === 'NEXT_QUESTION') {
+        stopSpeech();
+        clearPendingVoiceChoice();
+        if (document.getElementById('bonus-stage-modal').classList.contains('open')) {
+          document.getElementById('bonus-stage-modal').classList.remove('open');
+        }
+        goToNextQuestion(true);
+        return;
+      }
+      if (cmd.action === 'CONFIRM_YES') {
+        if (pendingVoiceChoiceIdx !== null) {
+          const chosen = pendingVoiceChoiceIdx;
+          clearPendingVoiceChoice();
+          handleSelectOption(chosen);
+        }
+        return;
+      }
+      if (cmd.action === 'CONFIRM_NO') {
+        clearPendingVoiceChoice();
+        showToast('🔄 已取消選擇，請重新說出 1號答案、2號答案 或 3號答案！', '🎙️');
+        return;
+      }
+      if (cmd.action === 'SELECT_NUM') {
+        if (!isChallengeStarted) {
+          startChallengeCountdown();
+        }
+        if (currentIndex < 0 || !QUESTIONS[currentIndex]) return;
+        const st = userStates[currentIndex];
+        if (st.status !== 'unanswered' || isTimedOut) return;
+        const order = optionOrders[currentIndex] || [0, 1, 2];
+        const origIdx = order[cmd.num - 1];
+        if (typeof origIdx === 'number') {
+          promptVoiceChoiceConfirmation(origIdx, cmd.num);
+        }
+      }
+    }
+
+    function updateVoiceCmdUI() {
+      const btn = document.getElementById('btn-voice-cmd');
+      const strip = document.getElementById('voice-live-strip');
+      const gateHint = document.getElementById('gate-voice-hint');
+      if (btn) {
+        btn.classList.toggle('listening', voiceCmdActive);
+        document.getElementById('voice-cmd-icon').textContent = voiceCmdActive ? '🔴' : '🎙️';
+        document.getElementById('voice-cmd-label').textContent = voiceCmdActive ? '聲控開' : '聲控關';
+      }
+      if (strip) strip.classList.toggle('active', voiceCmdActive);
+      if (gateHint) gateHint.style.display = voiceCmdActive ? 'inline-block' : 'none';
+    }
+
+    function toggleVoiceRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('此瀏覽器不支援語音辨識，建議使用 Chrome 或 Edge！', '⚠️');
+        return;
+      }
+      if (voiceCmdActive) {
+        voiceCmdActive = false;
+        updateVoiceCmdUI();
+        try { if (voiceRecognition) voiceRecognition.stop(); } catch (e) {}
+        showToast('已關閉麥克風聲控作答', '🎙️');
+        return;
+      }
+
+      voiceCmdActive = true;
+      updateVoiceCmdUI();
+      showToast('🎙️ 已開啟聲控！可隨時插話喊「1號答案 / 2號答案 / 3號答案」或「下一題」', '🎙️');
+
+      function startSession() {
+        if (!voiceCmdActive) return;
+        try {
+          voiceRecognition = new SR();
+          voiceRecognition.lang = 'zh-TW';
+          voiceRecognition.continuous = false;
+          voiceRecognition.interimResults = true;
+
+          voiceRecognition.onresult = (event) => {
+            let transcript = '';
+            let isFinal = false;
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              transcript += event.results[i][0].transcript;
+              if (event.results[i].isFinal) isFinal = true;
+            }
+            const heardEl = document.getElementById('voice-heard-text');
+            if (heardEl) heardEl.textContent = transcript ? `聽到：「${transcript}」` : '';
+
+            // 過濾題目原文避免喇叭回音誤觸
+            const currentQText = (currentIndex >= 0 && QUESTIONS[currentIndex]) ? QUESTIONS[currentIndex].q : '';
+            if (currentQText && transcript && currentQText.includes(transcript.trim()) && !/1號|2號|3號|一號|二號|三號|確定|重選|下一題|開始挑戰/.test(transcript)) {
+              return;
+            }
+
+            const cmd = parseVoiceTranscript(transcript);
+            if (cmd && (isFinal || cmd.action === 'SELECT_NUM' || cmd.action === 'CONFIRM_YES' || cmd.action === 'NEXT_QUESTION' || cmd.action === 'START_CHALLENGE')) {
+              try { voiceRecognition.abort(); } catch (e) {}
+              executeVoiceCommand(cmd);
+            }
+          };
+
+          voiceRecognition.onend = () => {
+            if (voiceCmdActive) setTimeout(startSession, 180);
+          };
+
+          voiceRecognition.onerror = () => {
+            if (voiceCmdActive) setTimeout(startSession, 650);
+          };
+
+          voiceRecognition.start();
+        } catch (e) {
+          if (voiceCmdActive) setTimeout(startSession, 800);
+        }
+      }
+
+      startSession();
+    }
 
     let confettiParticles = [];
     let confettiAnimId = null;
@@ -2880,7 +2962,7 @@
       confettiAnimId = requestAnimationFrame(step);
     }
 
-    // ==================== 6. 💻 筆電主機 ＋ 📱 手機無線手寫簽名板（三層備援：MQTT + HTTPS 443 中繼 + 本機通道） ====================
+    // ==================== 6. 💻 筆電主機 ＋ 📱 手機獨立序號待簽收佇列 ＋ 雙向退回重簽 ====================
     const MQTT_BROKERS = [
       'wss://broker.emqx.io:8084/mqtt',
       'wss://broker.hivemq.com:8884/mqtt',
@@ -2891,7 +2973,7 @@
     let hostNtfyController = null;
     let hostPhoneConnected = false;
     let hostRoomId = '';
-    let activePendingPrize = null;
+    let activeBonusLogId = null;
     let hostSignCanvasCtx = null;
     let hostSignHasStroke = false;
     const processedMsgIds = new Set();
@@ -2915,6 +2997,56 @@
       return `${base}?sign=${encodeURIComponent(getOrCreateHostRoomId())}`;
     }
 
+    function buildQueueSyncSnapshot() {
+      // 依序號由小到大排序（#01, #02, #03...）傳送給手機端，不包含龐大 base64 簽名圖，確保毫秒級極速同步
+      const ordered = prizeLogs.slice().reverse();
+      const pending = ordered
+        .filter(l => !l.signature)
+        .map(l => ({
+          id: l.id,
+          seqNo: l.seqNo,
+          seqLabel: l.seqLabel || formatSeqLabel(l.seqNo),
+          prizeName: l.prizeName,
+          prizeIcon: l.prizeIcon || '🎁',
+          time: l.time
+        }));
+      const completed = ordered
+        .filter(l => !!l.signature)
+        .map(l => ({
+          id: l.id,
+          seqNo: l.seqNo,
+          seqLabel: l.seqLabel || formatSeqLabel(l.seqNo),
+          prizeName: l.prizeName,
+          prizeIcon: l.prizeIcon || '🎁',
+          time: l.time
+        }));
+      return { pending, completed };
+    }
+
+    function updatePendingSignBadges() {
+      const pendingCount = prizeLogs.filter(l => !l.signature).length;
+      const badge = document.getElementById('header-pending-sign-badge');
+      if (badge) {
+        if (signatureEnabled && pendingCount > 0) {
+          badge.textContent = `待簽 ${pendingCount}`;
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+    }
+
+    function broadcastQueueSyncToPhone(focusLogId = '') {
+      const snapshot = buildQueueSyncSnapshot();
+      publishToPhone({
+        type: 'SYNC_QUEUE',
+        pending: snapshot.pending,
+        completed: snapshot.completed,
+        focusLogId
+      });
+      updatePendingSignBadges();
+    }
+
     function updatePhonePadStatusUI(connected, labelText) {
       hostPhoneConnected = connected;
       const btn = document.getElementById('btn-phone-pad');
@@ -2926,43 +3058,93 @@
       if (statusEl) statusEl.textContent = labelText;
       if (syncBadge) {
         syncBadge.textContent = connected
-          ? '🟢 手機簽名板已連線！已自動推送至手機請參加者簽名'
-          : '📱 可掃碼連線手機簽名，或直接於下方簽名';
+          ? '🟢 手機簽名板已連線！已自動加入待簽收佇列，下一位可直接按下一題'
+          : '📱 已排入待簽收佇列！可掃碼用手機簽名，或於下方簽名';
       }
     }
 
-    function applyReceivedSignature(dataUrl) {
+    function applyReceivedSignatureById(targetLogId, dataUrl) {
       if (!dataUrl || !dataUrl.startsWith('data:image/')) return;
-      if (prizeLogs.length > 0) {
-        prizeLogs[0].signature = dataUrl;
-        saveProgress();
+      let target = null;
+      if (targetLogId) {
+        target = prizeLogs.find(l => l.id === targetLogId);
+      }
+      if (!target) {
+        // 若未指定 ID，優先找最早一筆尚未簽名的紀錄
+        const unsignedList = prizeLogs.filter(l => !l.signature);
+        target = unsignedList.length > 0 ? unsignedList[unsignedList.length - 1] : prizeLogs[0];
+      }
+
+      if (target) {
+        target.signature = dataUrl;
       } else {
-        prizeLogs.unshift({
+        prizeSeqCounter++;
+        const seqLabel = formatSeqLabel(prizeSeqCounter);
+        target = {
+          id: `log_${Date.now()}_${prizeSeqCounter}`,
+          seqNo: prizeSeqCounter,
+          seqLabel,
           time: new Date().toLocaleString('zh-TW', { hour12: false }),
           qId: currentIndex >= 0 ? currentIndex + 1 : '-',
           themeName: currentIndex >= 0 && QUESTIONS[currentIndex] ? getThemeMeta(QUESTIONS[currentIndex].theme).name : '現場測試',
-          prizeName: (activePendingPrize && activePendingPrize.prizeName) || '現場領獎',
-          prizeIcon: (activePendingPrize && activePendingPrize.prizeIcon) || '🎁',
+          prizeName: '現場領獎',
+          prizeIcon: '🎁',
           remaining: '-',
           signature: dataUrl
-        });
-        saveProgress();
+        };
+        prizeLogs.unshift(target);
       }
-      activePendingPrize = null;
-      const signSec = document.getElementById('bonus-sign-section');
-      const prevBox = document.getElementById('host-sign-received-preview');
-      const prevImg = document.getElementById('host-sign-preview-img');
-      const localArea = document.getElementById('host-local-sign-area');
-      if (signSec && document.getElementById('bonus-stage-modal').classList.contains('open')) {
-        signSec.style.display = 'block';
+
+      saveProgress();
+      updatePendingSignBadges();
+      broadcastQueueSyncToPhone();
+
+      // 若當前開獎彈窗正好顯示同一筆序號，即時更新預覽
+      if (activeBonusLogId && target && activeBonusLogId === target.id) {
+        const prevBox = document.getElementById('host-sign-received-preview');
+        const prevImg = document.getElementById('host-sign-preview-img');
+        const localArea = document.getElementById('host-local-sign-area');
+        if (prevBox && prevImg) {
+          prevImg.src = dataUrl;
+          prevBox.style.display = 'block';
+        }
+        if (localArea) localArea.style.display = 'none';
       }
-      if (prevBox && prevImg) {
-        prevImg.src = dataUrl;
-        prevBox.style.display = 'block';
+
+      // 若報表視窗正開著，即時刷新列表
+      if (document.getElementById('report-backup-modal').classList.contains('open')) {
+        renderReportModal();
       }
-      if (localArea) localArea.style.display = 'none';
+
       playCorrectSound();
-      showToast('✍️ 已成功收到領獎人的手寫簽名並存檔！', '✍️');
+      showToast(`✍️ 已收到【${target.seqLabel} ${target.prizeName}】的領獎簽名並存檔！`, '✍️');
+    }
+
+    function revokeSignatureById(targetLogId, source = 'host') {
+      if (!targetLogId) return;
+      const target = prizeLogs.find(l => l.id === targetLogId);
+      if (!target) return;
+      target.signature = '';
+      saveProgress();
+      updatePendingSignBadges();
+
+      if (activeBonusLogId && activeBonusLogId === target.id) {
+        const prevBox = document.getElementById('host-sign-received-preview');
+        const localArea = document.getElementById('host-local-sign-area');
+        if (prevBox) prevBox.style.display = 'none';
+        if (localArea) localArea.style.display = 'block';
+      }
+
+      if (document.getElementById('report-backup-modal').classList.contains('open')) {
+        renderReportModal();
+      }
+
+      broadcastQueueSyncToPhone(target.id);
+      if (source === 'phone') {
+        showToast(`↩️ 手機端已退回【${target.seqLabel} ${target.prizeName}】，等待重新簽名！`, '↩️');
+      } else {
+        showToast(`↩️ 已將【${target.seqLabel} ${target.prizeName}】退回手機待簽收佇列！`, '↩️');
+      }
     }
 
     function publishToPhone(payloadObj) {
@@ -2988,24 +3170,37 @@
     function handleIncomingPhoneMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'SUBMIT_SIGN' && msg.dataUrl) {
-        publishToPhone({ type: 'SIGN_RECEIVED_ACK', ackId: msg.msgId || '' });
+        publishToPhone({
+          type: 'SIGN_RECEIVED_ACK',
+          ackId: msg.msgId || '',
+          logId: msg.logId || ''
+        });
         if (msg.msgId && processedMsgIds.has(msg.msgId)) return;
         if (msg.msgId) processedMsgIds.add(msg.msgId);
         updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
-        applyReceivedSignature(msg.dataUrl);
+        applyReceivedSignatureById(msg.logId || '', msg.dataUrl);
+        return;
+      }
+      if (msg.type === 'REVOKE_SIGN' && msg.logId) {
+        if (msg.msgId && processedMsgIds.has(msg.msgId)) return;
+        if (msg.msgId) processedMsgIds.add(msg.msgId);
+        updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
+        revokeSignatureById(msg.logId, 'phone');
         return;
       }
       if (msg.msgId) {
         if (processedMsgIds.has(msg.msgId)) return;
         processedMsgIds.add(msg.msgId);
       }
-      if (msg.type === 'PHONE_HELLO') {
+      if (msg.type === 'PHONE_HELLO' || msg.type === 'REQUEST_QUEUE_SYNC') {
         const wasConnected = hostPhoneConnected;
         updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已成功連線！');
         if (!wasConnected) showToast('📱 手機手寫簽名板已連線成功！', '📱');
+        const snapshot = buildQueueSyncSnapshot();
         publishToPhone({
           type: 'HOST_ACK',
-          pendingPrize: activePendingPrize
+          pending: snapshot.pending,
+          completed: snapshot.completed
         });
       }
     }
@@ -3292,7 +3487,7 @@
       }
     }
 
-    // ==================== 📱 手機端專屬全螢幕手寫簽名模式（三層通道並行：MQTT + HTTPS 443 中繼 + 本機通道） ====================
+    // ==================== 📱 手機端專屬：獨立序號待簽收任務佇列 ＋ 退回重簽模式 ====================
     function startMobileClientMode(targetRoomId) {
       document.getElementById('desktop-app-shell').style.display = 'none';
       const mobScreen = document.getElementById('mobile-sign-screen');
@@ -3303,9 +3498,21 @@
       const placeholder = document.getElementById('mob-placeholder');
       let hasDrawn = false;
 
+      // 手機本地端同步維護的待簽收佇列與已完成清單
+      let mobPendingQueue = [];
+      let mobCompletedList = [];
+      let selectedLogId = '';
+
+      function clearMobCanvas() {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+        placeholder.style.display = 'flex';
+      }
+
       function resizeMobCanvas() {
         canvas.width = Math.max(300, box.clientWidth);
-        canvas.height = Math.max(220, box.clientHeight);
+        canvas.height = Math.max(190, box.clientHeight);
         const c = canvas.getContext('2d');
         c.lineWidth = 4.2;
         c.lineCap = 'round';
@@ -3322,6 +3529,12 @@
 
       const statusEl = document.getElementById('mob-conn-status');
       const prizeTitleEl = document.getElementById('mob-prize-title');
+      const seqLabelEl = document.getElementById('mob-selected-seq-label');
+      const queueListEl = document.getElementById('mob-queue-list');
+      const pendingCountEl = document.getElementById('mob-pending-count');
+      const doneCountEl = document.getElementById('mob-done-count');
+      const completedListEl = document.getElementById('mob-completed-list');
+
       let mobClients = [];
       let mobBroadcast = null;
       let mobNtfyController = null;
@@ -3333,13 +3546,79 @@
       const toPhoneTopic = `cht_safety_game/${targetRoomId}/to_phone`;
       const fromPhoneTopic = `cht_safety_game/${targetRoomId}/from_phone`;
 
-      function showPrizeOnMobile(prizeName, prizeIcon) {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        hasDrawn = false;
-        placeholder.style.display = 'flex';
-        prizeTitleEl.textContent = `🎉 恭喜獲得：【${prizeIcon || '🎁'} ${prizeName}】`;
-        try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+      function renderMobileQueueUI(preferLogId = '') {
+        if (preferLogId && mobPendingQueue.some(x => x.id === preferLogId)) {
+          selectedLogId = preferLogId;
+        } else if (!selectedLogId || !mobPendingQueue.some(x => x.id === selectedLogId)) {
+          selectedLogId = mobPendingQueue.length > 0 ? mobPendingQueue[0].id : '';
+        }
+
+        pendingCountEl.textContent = `${mobPendingQueue.length} 筆待簽`;
+        queueListEl.innerHTML = '';
+
+        if (mobPendingQueue.length === 0) {
+          queueListEl.innerHTML = '<div style="font-size:12.5px;font-weight:800;color:#64748b;padding:4px 6px;">✨ 目前所有獎品皆已簽收完畢！等待下一位開獎...</div>';
+          seqLabelEl.textContent = '目前核對領獎項目';
+          prizeTitleEl.textContent = '✅ 無待簽收項目（或可直接現場簽名）';
+        } else {
+          mobPendingQueue.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `mob-queue-chip ${item.id === selectedLogId ? 'active' : ''}`;
+            btn.textContent = `${item.seqLabel} ${item.prizeIcon || '🎁'} ${item.prizeName}`;
+            btn.addEventListener('click', () => {
+              if (selectedLogId !== item.id) {
+                selectedLogId = item.id;
+                clearMobCanvas();
+                renderMobileQueueUI(item.id);
+              }
+            });
+            queueListEl.appendChild(btn);
+          });
+
+          const currentItem = mobPendingQueue.find(x => x.id === selectedLogId) || mobPendingQueue[0];
+          seqLabelEl.textContent = `📌 正在核對序號【${currentItem.seqLabel}】（中獎時間 ${currentItem.time || ''}）`;
+          prizeTitleEl.textContent = `${currentItem.seqLabel} 【${currentItem.prizeIcon || '🎁'} ${currentItem.prizeName}】`;
+        }
+
+        doneCountEl.textContent = String(mobCompletedList.length);
+        completedListEl.innerHTML = '';
+        if (mobCompletedList.length === 0) {
+          completedListEl.innerHTML = '<div style="color:#94a3b8;padding:4px 0;">尚無已完成簽收紀錄</div>';
+        } else {
+          mobCompletedList.slice().reverse().forEach(doneItem => {
+            const row = document.createElement('div');
+            row.className = 'mob-completed-row';
+            row.innerHTML = `
+              <span><strong>${doneItem.seqLabel}</strong> ${doneItem.prizeIcon || '🎁'} ${doneItem.prizeName} <span style="color:#059669;">(已簽收)</span></span>
+            `;
+            const revokeBtn = document.createElement('button');
+            revokeBtn.type = 'button';
+            revokeBtn.style.cssText = 'background:#ffe4e6;color:#be123c;border:1px solid #fda4af;border-radius:8px;padding:3px 8px;font-size:11.5px;font-weight:900;flex-shrink:0;';
+            revokeBtn.textContent = '↩️ 退回重簽';
+            revokeBtn.addEventListener('click', () => {
+              // 樂觀更新手機佇列並通知筆電端清空該筆簽名
+              mobCompletedList = mobCompletedList.filter(x => x.id !== doneItem.id);
+              if (!mobPendingQueue.some(x => x.id === doneItem.id)) {
+                mobPendingQueue.push(doneItem);
+                mobPendingQueue.sort((a, b) => (a.seqNo || 0) - (b.seqNo || 0));
+              }
+              selectedLogId = doneItem.id;
+              clearMobCanvas();
+              renderMobileQueueUI(doneItem.id);
+              publishToHostAllChannels({ type: 'REVOKE_SIGN', logId: doneItem.id });
+              showToast(`↩️ 已退回【${doneItem.seqLabel} ${doneItem.prizeName}】，請重新簽名！`, '↩️');
+            });
+            row.appendChild(revokeBtn);
+            completedListEl.appendChild(row);
+          });
+        }
+      }
+
+      function applyQueueFromHost(pendingArr, completedArr, focusLogId = '') {
+        if (Array.isArray(pendingArr)) mobPendingQueue = pendingArr;
+        if (Array.isArray(completedArr)) mobCompletedList = completedArr;
+        renderMobileQueueUI(focusLogId);
       }
 
       function publishToHostAllChannels(payloadObj, fixedMsgId = '') {
@@ -3387,16 +3666,29 @@
           if (mobSeenIds.has(msg.msgId)) return;
           mobSeenIds.add(msg.msgId);
         }
-        if (msg.type === 'REQUEST_SIGN') {
+        if (msg.type === 'SYNC_QUEUE' || msg.type === 'HOST_ACK') {
           hostVerified = true;
           statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
-          showPrizeOnMobile(msg.prizeName, msg.prizeIcon);
-        } else if (msg.type === 'HOST_ACK') {
-          hostVerified = true;
-          statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
-          if (msg.pendingPrize && msg.pendingPrize.prizeName) {
-            showPrizeOnMobile(msg.pendingPrize.prizeName, msg.pendingPrize.prizeIcon);
+          const prevLen = mobPendingQueue.length;
+          applyQueueFromHost(msg.pending || [], msg.completed || [], msg.focusLogId || '');
+          if (msg.type === 'SYNC_QUEUE' && (msg.pending || []).length > prevLen) {
+            try { if (navigator.vibrate) navigator.vibrate([100, 50, 100]); } catch (e) {}
           }
+        } else if (msg.type === 'REQUEST_SIGN') {
+          hostVerified = true;
+          statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
+          if (msg.logId && !mobPendingQueue.some(x => x.id === msg.logId)) {
+            mobPendingQueue.push({
+              id: msg.logId,
+              seqNo: msg.seqNo || (mobPendingQueue.length + mobCompletedList.length + 1),
+              seqLabel: msg.seqLabel || formatSeqLabel(msg.seqNo || 1),
+              prizeName: msg.prizeName,
+              prizeIcon: msg.prizeIcon || '🎁',
+              time: msg.time || ''
+            });
+          }
+          renderMobileQueueUI(mobPendingQueue.length === 1 ? msg.logId : '');
+          try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
         }
       }
 
@@ -3410,7 +3702,7 @@
               const resp = await fetch(topicUrl, { signal: mobNtfyController.signal });
               if (!resp.ok || !resp.body) throw new Error('HTTP relay error');
               if (!hostVerified) {
-                statusEl.textContent = '🟢 雲端通道已連通！正在同步筆電...';
+                statusEl.textContent = '🟢 雲端通道已連通！正在同步筆電佇列...';
               }
               sendHelloToHost();
               const reader = resp.body.getReader();
@@ -3519,10 +3811,11 @@
         }, 3000);
       }
 
+      renderMobileQueueUI();
       initMobileConnections();
 
       document.getElementById('btn-mob-reconnect').addEventListener('click', () => {
-        showToast('正在重新建立連線...', '🔄');
+        showToast('正在與筆電重新同步待簽收佇列...', '🔄');
         initMobileConnections();
       });
 
@@ -3534,12 +3827,7 @@
         }
       });
 
-      document.getElementById('btn-mob-clear').addEventListener('click', () => {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        hasDrawn = false;
-        placeholder.style.display = 'flex';
-      });
+      document.getElementById('btn-mob-clear').addEventListener('click', clearMobCanvas);
 
       document.getElementById('btn-mob-submit').addEventListener('click', async () => {
         if (!hasDrawn) {
@@ -3552,6 +3840,7 @@
 
         try {
           const dataUrl = exportNormalizedSignatureDataUrl(canvas);
+          const targetId = selectedLogId || (mobPendingQueue[0] ? mobPendingQueue[0].id : '');
           const signMsgId = `sign_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
           pendingSignAckId = signMsgId;
 
@@ -3565,7 +3854,7 @@
             submitBtn.textContent = attempt === 1
               ? '⏳ 傳送中（等待筆電確認）...'
               : `⏳ 網路波動，自動重送第 ${attempt} 次...`;
-            publishToHostAllChannels({ type: 'SUBMIT_SIGN', dataUrl }, signMsgId);
+            publishToHostAllChannels({ type: 'SUBMIT_SIGN', logId: targetId, dataUrl }, signMsgId);
             await Promise.race([
               ackWaiter,
               new Promise(r => setTimeout(r, 1200))
@@ -3580,13 +3869,20 @@
             return;
           }
 
+          // 從待簽收佇列移至已完成簽收清單，並自動切換到下一位待簽收者
+          if (targetId) {
+            const finishedItem = mobPendingQueue.find(x => x.id === targetId);
+            mobPendingQueue = mobPendingQueue.filter(x => x.id !== targetId);
+            if (finishedItem && !mobCompletedList.some(x => x.id === finishedItem.id)) {
+              mobCompletedList.push(finishedItem);
+            }
+          }
+          selectedLogId = mobPendingQueue.length > 0 ? mobPendingQueue[0].id : '';
+          clearMobCanvas();
+          renderMobileQueueUI();
+
           statusEl.textContent = '🟢 已與筆電大螢幕即時連線！';
-          showToast('✅ 筆電已確認收到簽名並存檔！', '🎉');
-          prizeTitleEl.textContent = '✅ 已送出簽名！等待下一位得獎者...';
-          const ctx = canvas.getContext('2d');
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          hasDrawn = false;
-          placeholder.style.display = 'flex';
+          showToast('✅ 筆電已確認收到簽名並對號存檔！', '🎉');
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = '✅ 確認送出簽名至筆電';
@@ -3594,7 +3890,7 @@
       });
     }
 
-    // ==================== 7. 50 種趣味開獎模式引擎 ＋ 大金槌子敲擊動畫 ====================
+    // ==================== 7. 50 種趣味開獎模式引擎（含大金槌子敲擊動畫＋獨立序號發放） ====================
     function getTotalRemainingPrizes() {
       return prizes.reduce((acc, p) => acc + Math.max(0, p.count), 0);
     }
@@ -3636,26 +3932,31 @@
 
     function buildGoldenMalletSVG() {
       return `
-        <svg viewBox="0 0 110 110" width="96" height="96" fill="none">
-          <defs>
-            <linearGradient id="goldHeadGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#FEF08A"/>
-              <stop offset="45%" stop-color="#F59E0B"/>
-              <stop offset="100%" stop-color="#B45309"/>
-            </linearGradient>
-            <linearGradient id="goldHandleGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#92400E"/>
-              <stop offset="50%" stop-color="#D97706"/>
-              <stop offset="100%" stop-color="#78350F"/>
-            </linearGradient>
-          </defs>
-          <rect x="48" y="42" width="12" height="58" rx="6" transform="rotate(-35 54 70)" fill="url(#goldHandleGrad)" stroke="#451A03" stroke-width="2.5"/>
-          <rect x="18" y="16" width="60" height="34" rx="9" transform="rotate(-35 48 33)" fill="url(#goldHeadGrad)" stroke="#78350F" stroke-width="3"/>
-          <ellipse cx="26" cy="48" rx="7" ry="15" transform="rotate(-35 26 48)" fill="#FDE047" stroke="#92400E" stroke-width="2.5"/>
-          <ellipse cx="70" cy="18" rx="7" ry="15" transform="rotate(-35 70 18)" fill="#FDE047" stroke="#92400E" stroke-width="2.5"/>
-          <path d="M40 24 L52 16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
-          <polygon points="14,16 17,22 23,23 18,27 19,33 14,29 9,33 10,27 5,23 11,22" fill="#FEF08A"/>
-        </svg>
+        <div class="mallet-impact-ring"></div>
+        <div class="golden-mallet-overlay" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="82" height="82" fill="none">
+            <defs>
+              <linearGradient id="goldHeadGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#FEF08A"/>
+                <stop offset="45%" stop-color="#F59E0B"/>
+                <stop offset="100%" stop-color="#B45309"/>
+              </linearGradient>
+              <linearGradient id="woodHandleGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#92400E"/>
+                <stop offset="50%" stop-color="#D97706"/>
+                <stop offset="100%" stop-color="#78350F"/>
+              </linearGradient>
+            </defs>
+            <rect x="52" y="45" width="14" height="65" rx="6" transform="rotate(-32 52 45)" fill="url(#woodHandleGrad)" stroke="#451A03" stroke-width="3"/>
+            <g transform="rotate(-32 45 42)">
+              <rect x="14" y="16" width="66" height="36" rx="10" fill="url(#goldHeadGrad)" stroke="#78350F" stroke-width="3.5"/>
+              <rect x="8" y="13" width="12" height="42" rx="5" fill="#FDE047" stroke="#78350F" stroke-width="3"/>
+              <rect x="74" y="13" width="12" height="42" rx="5" fill="#FDE047" stroke="#78350F" stroke-width="3"/>
+              <path d="M24 23 H68" stroke="#FFFBEB" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+              <circle cx="47" cy="34" r="6" fill="#FFFBEB" opacity="0.7"/>
+            </g>
+          </svg>
+        </div>
       `;
     }
 
@@ -3743,12 +4044,13 @@
       currentChestSlots = pickThreeSlotsWeightedByStock();
       isChestOpenedForCurrent = false;
       isBonusAnimating = false;
+      activeBonusLogId = null;
 
       const modeObj = BONUS_MODES[currentBonusModeIndex];
       document.getElementById('bonus-mode-badge').textContent = `${modeObj.icon} ${modeObj.name}`;
       document.getElementById('bonus-cht-tag').style.display = modeObj.cht ? 'inline-block' : 'none';
       document.getElementById('bonus-stage-title').textContent = `🎉 答對了！${modeObj.prompt}`;
-      document.getElementById('bonus-stage-sub').textContent = '依目前獎品剩餘數量智能分配，快點擊你最有直覺的那一個！';
+      document.getElementById('bonus-stage-sub').textContent = '快點擊你最有直覺的那一個，啟動大金槌子敲開驚喜！';
       document.getElementById('bonus-result-banner').style.display = 'none';
       document.getElementById('bonus-sign-section').style.display = 'none';
       document.getElementById('btn-switch-bonus-mode').style.display = 'inline-flex';
@@ -3787,21 +4089,15 @@
         card.classList.add('locked');
         if (idx === chosenIdx) {
           card.classList.add('drum-rolling');
-          const hintDiv = card.querySelector('div:last-child');
-          if (hintDiv) hintDiv.innerHTML = '<span style="font-size:12px;font-weight:800;color:#b45309;">開箱中</span>';
-          const waveDiv = document.createElement('div');
-          waveDiv.className = 'mallet-impact-ring';
-          card.appendChild(waveDiv);
-          const malletDiv = document.createElement('div');
-          malletDiv.className = 'golden-mallet-wrap';
-          malletDiv.innerHTML = buildGoldenMalletSVG();
-          card.appendChild(malletDiv);
+          card.insertAdjacentHTML('beforeend', buildGoldenMalletSVG());
+          const hintDiv = card.querySelector('div:nth-child(3)');
+          if (hintDiv) hintDiv.innerHTML = '🔨 <strong style="color:#b45309;font-size:13px;">開箱中</strong>';
         } else {
-          card.style.opacity = '0.55';
+          card.style.opacity = '0.52';
         }
       });
       document.getElementById('bonus-stage-title').textContent = '🔨 開箱中';
-      document.getElementById('bonus-stage-sub').textContent = '大金槌子敲擊中...';
+      document.getElementById('bonus-stage-sub').textContent = '大金槌子全力敲擊中...';
 
       startTwoSecondDrumRoll();
 
@@ -3825,27 +4121,42 @@
         wonSlot.remaining = realPrize.count;
       }
 
+      prizeSeqCounter++;
+      const seqNo = prizeSeqCounter;
+      const seqLabel = formatSeqLabel(seqNo);
+      const logId = `log_${Date.now()}_${seqNo}`;
+      const timeStr = new Date().toLocaleString('zh-TW', { hour12: false });
+      const q = currentIndex >= 0 ? QUESTIONS[currentIndex] : null;
+
       if (currentIndex >= 0 && userStates[currentIndex]) {
         userStates[currentIndex].spun = true;
-        const q = QUESTIONS[currentIndex];
-        prizeLogs.unshift({
-          time: new Date().toLocaleString('zh-TW', { hour12: false }),
-          qId: q ? currentIndex + 1 : '-',
-          themeName: q ? getThemeMeta(q.theme).name : '-',
-          prizeName: wonSlot.name,
-          prizeIcon: wonSlot.icon || guessPrizeIcon(wonSlot.name),
-          remaining: wonSlot.remaining ?? 0,
-          signature: ''
-        });
       }
+
+      const newLogEntry = {
+        id: logId,
+        seqNo,
+        seqLabel,
+        time: timeStr,
+        qId: q ? currentIndex + 1 : '-',
+        themeName: q ? getThemeMeta(q.theme).name : '-',
+        prizeName: wonSlot.name,
+        prizeIcon: wonSlot.icon || guessPrizeIcon(wonSlot.name),
+        remaining: wonSlot.remaining ?? 0,
+        signature: ''
+      };
+      prizeLogs.unshift(newLogEntry);
+      activeBonusLogId = logId;
 
       saveProgress();
       renderPrizeInventory();
-      playPrizeWinSound();
+      updatePendingSignBadges();
+      playFireworkCelebrationBgm();
       launchConfetti('grand');
 
-      document.getElementById('bonus-stage-title').textContent = `🎊 驚喜揭曉！恭喜獲得好禮！`;
-      document.getElementById('bonus-stage-sub').textContent = '完成領獎簽名後，即可點擊下方「挑戰下一題」繼續！';
+      document.getElementById('bonus-stage-title').textContent = `🎊 驚喜揭曉！領獎序號【${seqLabel}】`;
+      document.getElementById('bonus-stage-sub').textContent = signatureEnabled
+        ? `請至旁邊領獎區報序號「${seqLabel}」簽收領獎，下一位可直接按「下一位挑戰（下一題）」繼續！`
+        : '恭喜獲得好禮！下一位可直接按「下一位挑戰（下一題）」繼續！';
 
       const cards = document.querySelectorAll('#chests-stage .bonus-slot-card');
       cards.forEach((card, idx) => {
@@ -3858,6 +4169,7 @@
           card.classList.add('chosen');
           card.innerHTML = `
             <div class="bonus-prize-reveal animate-prize-jump">
+              <div style="font-size:12px;font-weight:900;color:#e11d48;background:#ffe4e6;padding:1px 9px;border-radius:999px;">序號 ${seqLabel}</div>
               <div class="bonus-prize-icon">${iconStr}</div>
               <div class="bonus-prize-name">${sp.name}</div>
               <span class="bonus-prize-tag">🎉 恭喜獲得！</span>
@@ -3877,7 +4189,7 @@
 
       const banner = document.getElementById('bonus-result-banner');
       banner.style.display = 'block';
-      document.getElementById('bonus-win-headline').textContent = `${modeObj.icon} 恭喜抽中：【${wonSlot.icon || ''} ${wonSlot.name}】！`;
+      document.getElementById('bonus-win-headline').innerHTML = `<span class="win-seq-badge">${seqLabel}</span> 恭喜抽中：【${wonSlot.icon || ''} ${wonSlot.name}】！`;
       document.getElementById('bonus-win-subline').textContent = `已自動從庫存扣除 1 個（此品項剩餘 ${wonSlot.remaining ?? 0} 個）`;
 
       const signSec = document.getElementById('bonus-sign-section');
@@ -3893,30 +4205,22 @@
 
       if (signatureEnabled) {
         signSec.style.display = 'block';
-        activePendingPrize = {
-          prizeName: wonSlot.name,
-          prizeIcon: wonSlot.icon || '🎁'
-        };
-        publishToPhone({
-          type: 'REQUEST_SIGN',
-          prizeName: wonSlot.name,
-          prizeIcon: wonSlot.icon || '🎁'
-        });
+        // 同步推送完整佇列（含此筆新產生的 #01/#02 序號）給工作人員手機簽名板
+        broadcastQueueSyncToPhone();
 
         if (hostPhoneConnected) {
-          updatePhonePadStatusUI(true, '🟢 手機手寫簽名板已連線！');
+          updatePhonePadStatusUI(true, '🟢 手機簽名板已連線！已自動加入待簽收佇列，下一位可直接按下一題');
         } else {
-          updatePhonePadStatusUI(false, '📡 通道已就緒！等待手機掃描 QR Code 連線...');
+          updatePhonePadStatusUI(false, '📱 已排入待簽收佇列！可掃碼用手機簽名，或於下方簽名');
         }
       } else {
         signSec.style.display = 'none';
-        activePendingPrize = null;
       }
 
       isBonusAnimating = false;
     }
 
-    // ==================== 8. 倒數計時與答題渲染 ====================
+    // ==================== 8. 倒數計時與答題渲染（含跨主題隨機下一題） ====================
     function stopTimer() {
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
     }
@@ -3963,6 +4267,7 @@
     function resetChallengeGate() {
       stopTimer();
       stopSpeech();
+      clearPendingVoiceChoice();
       if (bonusRevealTimeout) {
         clearTimeout(bonusRevealTimeout);
         bonusRevealTimeout = null;
@@ -3979,6 +4284,7 @@
       if (currentIndex < 0) return;
       stopAllBackgroundMusic();
       stopTimer();
+      clearPendingVoiceChoice();
       timerSeconds = challengeSeconds;
       isChallengeStarted = true;
       isTimedOut = false;
@@ -3999,6 +4305,7 @@
           timerSeconds = 0;
           isTimedOut = true;
           stopTimer();
+          clearPendingVoiceChoice();
           playTimeUpSound();
           renderQuestion();
         }
@@ -4006,25 +4313,38 @@
       }, 1000);
     }
 
-    function getNextUnansweredInOrder() {
-      const candidates = [];
-      for (let i = 0; i < questionOrder.length; i++) {
-        const idx = questionOrder[i];
+    function getNextUnansweredInOrder(excludeIdx = -1) {
+      const unansweredPool = [];
+      QUESTIONS.forEach((q, idx) => {
+        if (!selectedThemes.includes(q.theme)) return;
         if (userStates[idx] && userStates[idx].status === 'unanswered') {
-          candidates.push(idx);
+          unansweredPool.push(idx);
         }
-      }
-      if (candidates.length === 0) return -1;
-      const filtered = candidates.length > 1 ? candidates.filter(idx => idx !== currentIndex) : candidates;
-      return filtered[Math.floor(Math.random() * filtered.length)];
+      });
+      if (unansweredPool.length === 0) return -1;
+
+      const filtered = excludeIdx >= 0 && unansweredPool.length > 1
+        ? unansweredPool.filter(i => i !== excludeIdx)
+        : unansweredPool;
+
+      const currentTheme = (excludeIdx >= 0 && QUESTIONS[excludeIdx]) ? QUESTIONS[excludeIdx].theme : '';
+      const diffThemePool = currentTheme
+        ? filtered.filter(i => QUESTIONS[i] && QUESTIONS[i].theme !== currentTheme)
+        : [];
+      const finalPool = diffThemePool.length > 0 ? diffThemePool : filtered;
+      return finalPool[Math.floor(Math.random() * finalPool.length)];
     }
 
-    function goToNextQuestion() {
-      questionOrder = generateSmartQuestionOrder(selectedThemes);
-      const nextIdx = getNextUnansweredInOrder();
+    function goToNextQuestion(announceTheme = false) {
+      const prevIdx = currentIndex;
+      const nextIdx = getNextUnansweredInOrder(prevIdx);
       currentIndex = nextIdx >= 0 ? nextIdx : -1;
       resetChallengeGate();
       renderAll();
+      if (announceTheme && currentIndex >= 0 && QUESTIONS[currentIndex]) {
+        const meta = getThemeMeta(QUESTIONS[currentIndex].theme);
+        showToast(`🎲 已隨機切換至【${meta.icon} ${meta.name}】第 ${currentIndex + 1} 題！`, '🎲');
+      }
     }
 
     function renderThemeTabs() {
@@ -4113,6 +4433,8 @@
       if (phoneBtn) {
         phoneBtn.style.display = signatureEnabled ? 'inline-flex' : 'none';
       }
+      updatePendingSignBadges();
+      updateVoiceCmdUI();
     }
 
     function renderQuestion() {
@@ -4212,7 +4534,7 @@
 
       qText.textContent = q.q;
       const order = optionOrders[currentIndex] || [0, 1, 2];
-      const answerLabels = ['1號答案', '2號答案', '3號答案'];
+      const letters = ['1號答案', '2號答案', '3號答案'];
       optsContainer.innerHTML = '';
 
       order.forEach((origIdx, dispIdx) => {
@@ -4235,7 +4557,7 @@
 
         btn.innerHTML = `
           <div style="display:flex;align-items:center;gap:12px;">
-            <span class="opt-letter">${answerLabels[dispIdx]}</span>
+            <span class="opt-letter">${letters[dispIdx]}</span>
             <span>${q.options[origIdx]}</span>
           </div>
           ${rightTag}
@@ -4244,7 +4566,7 @@
         optsContainer.appendChild(btn);
       });
 
-      const hasNext = getNextUnansweredInOrder() >= 0;
+      const hasNext = getNextUnansweredInOrder(currentIndex) >= 0;
       if (st.status === 'correct') {
         fbArea.classList.remove('hidden');
         const canOpenBonus = getTotalRemainingPrizes() > 0;
@@ -4264,9 +4586,9 @@
         const reopenBtn = document.getElementById('btn-reopen-bonus');
         if (reopenBtn) reopenBtn.addEventListener('click', () => openBonusStageModal(false));
         const nextInline = document.getElementById('btn-inline-next');
-        if (nextInline) nextInline.addEventListener('click', goToNextQuestion);
+        if (nextInline) nextInline.addEventListener('click', () => goToNextQuestion(false));
         const finishBtn = document.getElementById('btn-finish-to-lobby');
-        if (finishBtn) finishBtn.addEventListener('click', goToNextQuestion);
+        if (finishBtn) finishBtn.addEventListener('click', () => goToNextQuestion(false));
       } else if (st.status === 'wrong') {
         fbArea.classList.remove('hidden');
         fbArea.innerHTML = `
@@ -4280,9 +4602,9 @@
           </div>
         `;
         const nextInline = document.getElementById('btn-inline-next');
-        if (nextInline) nextInline.addEventListener('click', goToNextQuestion);
+        if (nextInline) nextInline.addEventListener('click', () => goToNextQuestion(false));
         const finishBtn = document.getElementById('btn-finish-to-lobby');
-        if (finishBtn) finishBtn.addEventListener('click', goToNextQuestion);
+        if (finishBtn) finishBtn.addEventListener('click', () => goToNextQuestion(false));
       } else if (isTimedOut) {
         fbArea.classList.remove('hidden');
         fbArea.innerHTML = `
@@ -4301,7 +4623,7 @@
         const retryBtn = document.getElementById('btn-retry-timer');
         if (retryBtn) retryBtn.addEventListener('click', startChallengeCountdown);
         const nextInline = document.getElementById('btn-inline-next');
-        if (nextInline) nextInline.addEventListener('click', goToNextQuestion);
+        if (nextInline) nextInline.addEventListener('click', () => goToNextQuestion(false));
       } else {
         fbArea.classList.add('hidden');
         fbArea.innerHTML = '';
@@ -4316,6 +4638,7 @@
 
       stopTimer();
       stopSpeech();
+      clearPendingVoiceChoice();
       st.selectedOption = origIdx;
 
       if (origIdx === q.answer) {
@@ -4379,7 +4702,7 @@
       updateTimerUI();
     }
 
-    // ==================== 9. Excel / CSV 匯入與「內嵌手寫簽名圖片 Excel (.xlsx)」匯出 ====================
+    // ==================== 9. Excel / CSV 匯入與「內嵌手寫簽名圖片 Excel (.xlsx) / Word (.docx)」匯出 ====================
     function escapeXml(s) {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -4419,7 +4742,7 @@
       return { width: 360, height: 154 };
     }
 
-    function buildStoreZip(filesMap) {
+    function buildStoreZip(filesMap, mimeType) {
       const enc = new TextEncoder();
       const entries = Object.entries(filesMap).map(([name, content]) => ({
         nameBytes: enc.encode(name),
@@ -4464,20 +4787,279 @@
       ev.setUint32(12, cdSize, true);
       ev.setUint32(16, offset, true);
 
-      return new Blob([...parts, ...centralDir, eocd], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      return new Blob([...parts, ...centralDir, eocd], { type: mimeType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+
+    function exportReportWithSignaturesDocx() {
+      const chronologicalLogs = prizeLogs.slice().reverse();
+      const eventTitle = escapeXml(eventConfig.title || '小小安全守護神');
+      const eventDate = escapeXml(eventConfig.date || getTodayISO());
+      const organizer = escapeXml(eventConfig.organizer || '主辦單位');
+
+      const docRels = [];
+      const mediaFiles = {};
+      let imgSeq = 0;
+
+      // A4 縱向頁面（寬 11906 dxa, 高 16838 dxa），左右邊界各 900 dxa，可用寬度 10106 dxa
+      // 5 欄寬度分配：編號(1150) + 獎品名稱(2550) + 貴賓手寫簽名格(3406) + 領獎時間(1850) + 備註(1150) = 10106 dxa
+      const colWidths = [1150, 2550, 3406, 1850, 1150];
+      const gridColsXml = colWidths.map(w => `<w:gridCol w:w="${w}"/>`).join('');
+
+      const tableBordersXml = `
+        <w:tblBorders>
+          <w:top w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          <w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+          <w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        </w:tblBorders>
+      `;
+
+      function buildWordCell(widthDxa, innerXml, isHeader = false) {
+        const shdXml = isHeader ? '<w:shd w:val="clear" w:color="auto" w:fill="E2E8F0"/>' : '';
+        return `
+          <w:tc>
+            <w:tcPr>
+              <w:tcW w:w="${widthDxa}" w:type="dxa"/>
+              ${shdXml}
+              <w:vAlign w:val="center"/>
+              <w:tcMar>
+                <w:top w:w="70" w:type="dxa"/>
+                <w:bottom w:w="70" w:type="dxa"/>
+                <w:left w:w="90" w:type="dxa"/>
+                <w:right w:w="90" w:type="dxa"/>
+              </w:tcMar>
+            </w:tcPr>
+            ${innerXml}
+          </w:tc>
+        `;
+      }
+
+      function buildWordTextParagraph(textStr, bold = false, sizeHalfPt = 21, align = 'center') {
+        const bTag = bold ? '<w:b/><w:bCs/>' : '';
+        return `
+          <w:p>
+            <w:pPr>
+              <w:jc w:val="${align}"/>
+              <w:spacing w:before="0" w:after="0" w:line="260" w:lineRule="auto"/>
+            </w:pPr>
+            <w:r>
+              <w:rPr>
+                <w:rFonts w:ascii="Microsoft JhengHei" w:eastAsia="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei"/>
+                ${bTag}
+                <w:sz w:val="${sizeHalfPt}"/>
+                <w:szCs w:val="${sizeHalfPt}"/>
+              </w:rPr>
+              <w:t xml:space="preserve">${escapeXml(textStr)}</w:t>
+            </w:r>
+          </w:p>
+        `;
+      }
+
+      function buildWordInlineImageParagraph(rId, cxEmu, cyEmu, docPrId) {
+        return `
+          <w:p>
+            <w:pPr>
+              <w:jc w:val="center"/>
+              <w:spacing w:before="0" w:after="0"/>
+            </w:pPr>
+            <w:r>
+              <w:drawing>
+                <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+                  <wp:extent cx="${cxEmu}" cy="${cyEmu}"/>
+                  <wp:effectExtent l="0" t="0" r="0" b="0"/>
+                  <wp:docPr id="${docPrId}" name="GuestSignature_${docPrId}"/>
+                  <wp:cNvGraphicFramePr>
+                    <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+                  </wp:cNvGraphicFramePr>
+                  <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                    <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                      <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                        <pic:nvPicPr>
+                          <pic:cNvPr id="${docPrId}" name="SignatureImg_${docPrId}"/>
+                          <pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr>
+                        </pic:nvPicPr>
+                        <pic:blipFill>
+                          <a:blip r:embed="${rId}"/>
+                          <a:stretch><a:fillRect/></a:stretch>
+                        </pic:blipFill>
+                        <pic:spPr>
+                          <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>
+                          <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                        </pic:spPr>
+                      </pic:pic>
+                    </a:graphicData>
+                  </a:graphic>
+                </wp:inline>
+              </w:drawing>
+            </w:r>
+          </w:p>
+        `;
+      }
+
+      const headerTitles = ['領獎編號', '獎品名稱', '貴賓手寫簽名格', '領獎時間', '備註'];
+      const headerRowXml = `
+        <w:tr>
+          <w:trPr>
+            <w:tblHeader/>
+            <w:cantSplit/>
+            <w:trHeight w:val="520" w:hRule="atLeast"/>
+          </w:trPr>
+          ${headerTitles.map((t, i) => buildWordCell(colWidths[i], buildWordTextParagraph(t, true, 22, 'center'), true)).join('')}
+        </w:tr>
+      `;
+
+      let dataRowsXml = '';
+      if (chronologicalLogs.length === 0) {
+        dataRowsXml = `
+          <w:tr>
+            <w:trPr><w:cantSplit/><w:trHeight w:val="680" w:hRule="atLeast"/></w:trPr>
+            ${buildWordCell(colWidths[0], buildWordTextParagraph('-', false, 20))}
+            ${buildWordCell(colWidths[1], buildWordTextParagraph('尚無領獎紀錄', false, 20))}
+            ${buildWordCell(colWidths[2], buildWordTextParagraph('（待簽收）', false, 20))}
+            ${buildWordCell(colWidths[3], buildWordTextParagraph('-', false, 20))}
+            ${buildWordCell(colWidths[4], buildWordTextParagraph('', false, 20))}
+          </w:tr>
+        `;
+      } else {
+        // 簽名格寬 3406 dxa（約 2,162,810 EMU），列高 920 dxa（約 584,200 EMU），留足安全邊距不碰黑框
+        const maxSigW = 1880000;
+        const maxSigH = 490000;
+
+        dataRowsXml = chronologicalLogs.map((log, idx) => {
+          const seqStr = log.seqLabel || formatSeqLabel(idx + 1);
+          let sigCellContent = buildWordTextParagraph('（現場紙本補簽）', false, 18);
+
+          if (log.signature && log.signature.startsWith('data:image/')) {
+            imgSeq++;
+            const rId = `rIdImg${imgSeq}`;
+            const isJpeg = log.signature.startsWith('data:image/jpeg');
+            const ext = isJpeg ? 'jpg' : 'png';
+            const mediaName = `signature_${imgSeq}.${ext}`;
+            const bytes = dataUrlToUint8Array(log.signature);
+            const dim = getPngDimensions(bytes);
+            const aspect = (dim.width || 260) / (dim.height || 110);
+
+            let cy = maxSigH;
+            let cx = Math.round(cy * aspect);
+            if (cx > maxSigW) {
+              cx = maxSigW;
+              cy = Math.round(cx / aspect);
+            }
+
+            mediaFiles[`word/media/${mediaName}`] = bytes;
+            docRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${mediaName}"/>`);
+            sigCellContent = buildWordInlineImageParagraph(rId, cx, cy, imgSeq + 10);
+          }
+
+          return `
+            <w:tr>
+              <w:trPr>
+                <w:cantSplit/>
+                <w:trHeight w:val="920" w:hRule="atLeast"/>
+              </w:trPr>
+              ${buildWordCell(colWidths[0], buildWordTextParagraph(seqStr, true, 21))}
+              ${buildWordCell(colWidths[1], buildWordTextParagraph(log.prizeName || '-', false, 21))}
+              ${buildWordCell(colWidths[2], sigCellContent)}
+              ${buildWordCell(colWidths[3], buildWordTextParagraph(log.time || '-', false, 18))}
+              ${buildWordCell(colWidths[4], buildWordTextParagraph('', false, 18))}
+            </w:tr>
+          `;
+        }).join('');
+      }
+
+      const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    <w:p>
+      <w:pPr>
+        <w:jc w:val="center"/>
+        <w:spacing w:before="0" w:after="80"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Microsoft JhengHei" w:eastAsia="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei"/>
+          <w:b/><w:bCs/>
+          <w:sz w:val="34"/><w:szCs w:val="34"/>
+        </w:rPr>
+        <w:t>${eventTitle} — 活動領獎簽收清冊</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:jc w:val="between"/>
+        <w:spacing w:before="0" w:after="160"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Microsoft JhengHei" w:eastAsia="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei"/>
+          <w:sz w:val="21"/><w:szCs w:val="21"/>
+        </w:rPr>
+        <w:t xml:space="preserve">活動日期：${eventDate}          主辦單位：${organizer}          共計發放：${chronologicalLogs.length} 份</w:t>
+      </w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblW w:w="10106" w:type="dxa"/>
+        <w:jc w:val="center"/>
+        ${tableBordersXml}
+        <w:tblLayout w:type="fixed"/>
+      </w:tblPr>
+      <w:tblGrid>${gridColsXml}</w:tblGrid>
+      ${headerRowXml}
+      ${dataRowsXml}
+    </w:tbl>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="240" w:after="0"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Microsoft JhengHei" w:eastAsia="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei"/>
+          <w:sz w:val="21"/><w:szCs w:val="21"/>
+        </w:rPr>
+        <w:t xml:space="preserve">經辦人簽章：____________________          現場督導／主管核章：____________________</w:t>
+      </w:r>
+    </w:p>
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900" w:header="450" w:footer="450" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+      const files = {
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+        'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${docRels.join('')}</Relationships>`,
+        'word/document.xml': documentXml,
+        ...mediaFiles
+      };
+
+      const blob = buildStoreZip(files, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `領獎簽收清冊_${eventConfig.date || getTodayISO()}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`已一鍵產出 A4 Word 領獎簽收單（含 ${imgSeq} 筆手寫簽名）！`, '📄');
     }
 
     function exportReportWithSignaturesXlsx() {
       const chronologicalLogs = prizeLogs.slice().reverse();
       const rows = [
-        ['序號', '中獎時間', '抽中獎品', '領獎者手寫簽名', '作答主題', '抽後剩餘數量']
+        ['領獎序號', '中獎時間', '抽中獎品', '領獎者手寫簽名', '作答主題', '抽後剩餘數量']
       ];
       if (chronologicalLogs.length === 0) {
         rows.push(['-', '尚無中獎紀錄', '-', '尚無簽名', '-', '-']);
       } else {
         chronologicalLogs.forEach((log, idx) => {
           rows.push([
-            String(idx + 1),
+            log.seqLabel || formatSeqLabel(idx + 1),
             log.time,
             log.prizeName,
             log.signature ? '' : '（未簽名）',
@@ -4498,18 +5080,42 @@
         return `<row r="${rowNum}"${heightAttr}>${cells}</row>`;
       }).join('');
 
-      const colsXml = '<cols><col min="1" max="1" width="9" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="36" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="15" customWidth="1"/></cols>';
+      const colsXml = '<cols><col min="1" max="1" width="11" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="36" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="15" customWidth="1"/></cols>';
 
-      const stylesXml = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
-        '<fonts count="2"><font><sz val="11"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="11"/><name val="Microsoft JhengHei"/></font></fonts>',
-        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill></fills>',
-        '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>',
-        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
-        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs>',
-        '</styleSheet>'
-      ].join('');
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="11"/><name val="Microsoft JhengHei"/></font>
+    <font><b/><sz val="11"/><name val="Microsoft JhengHei"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF000000"/></left>
+      <right style="thin"><color rgb="FF000000"/></right>
+      <top style="thin"><color rgb="FF000000"/></top>
+      <bottom style="thin"><color rgb="FF000000"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="3">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center" wrapText="1"/>
+    </xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center" wrapText="1"/>
+    </xf>
+  </cellXfs>
+</styleSheet>`;
 
       const files = {
         '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
@@ -4813,144 +5419,179 @@
       });
     }
 
-    // ==================== 10. Gemini AI 智慧出題與 AI／自訂主題／題目自由管理 ====================
-    let expandedManagerThemeKeys = new Set();
-    let editingQuestionContext = null;
+    // ==================== 10. Gemini AI 智慧出題與自訂主題／題目自由增刪改 ====================
+    let expandedManageThemeKey = '';
 
-    function syncAfterCustomThemesChanged(focusThemeKey = null) {
-      rebuildQuestionsAndThemes(true);
-      selectedThemes = selectedThemes.filter(k => ALL_THEME_KEYS.includes(k));
-      if (focusThemeKey && ALL_THEME_KEYS.includes(focusThemeKey)) {
-        selectedThemes = [focusThemeKey];
-      } else if (selectedThemes.length === 0) {
-        selectedThemes = ALL_THEME_KEYS.slice();
-      }
-      questionOrder = generateSmartQuestionOrder(selectedThemes);
-      currentIndex = getNextUnansweredInOrder();
-      resetChallengeGate();
-      saveProgress();
-      renderAll();
-      renderAiThemesManager();
-      renderExcelCustomList();
-    }
-
-    function openQuestionEditor(themeKey, qIndex = -1) {
-      const ct = customThemes.find(c => c.key === themeKey);
-      if (!ct) return;
-      editingQuestionContext = { themeKey, qIndex };
-      const titleEl = document.getElementById('q-editor-title');
-      const qInp = document.getElementById('qe-question');
-      const opt0Inp = document.getElementById('qe-opt0');
-      const opt1Inp = document.getElementById('qe-opt1');
-      const opt2Inp = document.getElementById('qe-opt2');
-      const ansSel = document.getElementById('qe-answer');
-      const tipInp = document.getElementById('qe-tip');
-
-      if (qIndex >= 0 && ct.questions[qIndex]) {
-        const item = ct.questions[qIndex];
-        titleEl.textContent = `✏️ 編輯題目（${ct.name} 第 ${qIndex + 1} 題）`;
-        qInp.value = item.q || '';
-        opt0Inp.value = item.options[0] || '';
-        opt1Inp.value = item.options[1] || '';
-        opt2Inp.value = item.options[2] || '';
-        ansSel.value = String(item.answer ?? 0);
-        tipInp.value = item.tip || '';
-      } else {
-        titleEl.textContent = `➕ 新增題目至「${ct.name}」`;
-        qInp.value = '';
-        opt0Inp.value = '';
-        opt1Inp.value = '';
-        opt2Inp.value = '';
-        ansSel.value = '0';
-        tipInp.value = '';
-      }
-      document.getElementById('question-editor-modal').classList.add('open');
-    }
-
-    function renderAiThemesManager() {
-      const container = document.getElementById('ai-themes-manager-list');
+    function renderAiManageThemesList() {
+      const container = document.getElementById('ai-manage-themes-list');
       if (!container) return;
       container.innerHTML = '';
-
       if (customThemes.length === 0) {
-        container.innerHTML = '<div style="font-size:12px;color:#94a3b8;font-weight:700;padding:8px;text-align:center;background:#f8fafc;border-radius:10px;">目前尚未建立 AI 或自訂主題，可直接在上方輸入主題由 AI 生成，或按「➕ 建立空白新主題」手動新增！</div>';
+        container.innerHTML = '<div style="font-size:12px;color:#94a3b8;font-weight:700;padding:6px;">目前尚未建立 AI 或自訂主題，可於上方輸入主題生成或建立空白主題。</div>';
         return;
       }
-
       customThemes.forEach(ct => {
-        const isExpanded = expandedManagerThemeKeys.has(ct.key);
-        const card = document.createElement('div');
-        card.className = 'ai-q-manager-card';
+        const isOpen = expandedManageThemeKey === ct.key;
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;padding:6px 10px;margin-bottom:6px;';
 
-        const headerRow = document.createElement('div');
-        headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;';
-        headerRow.innerHTML = `
-          <div style="font-size:13px;font-weight:900;color:#1e1b4b;">
-            ${ct.icon} ${escapeXml(ct.name)} <span style="color:#6366f1;">（${ct.questions.length} 題）</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <button type="button" class="btn-pill btn-import btn-add-q-to-theme" style="min-height:26px;font-size:11px;">➕ 新增題目</button>
-            <button type="button" class="btn-pill btn-mode-random btn-toggle-q-list" style="min-height:26px;font-size:11px;">${isExpanded ? '🔼 收合題目' : '🔽 檢視/管理題目'}</button>
-            <button type="button" class="btn-pill btn-reset btn-del-theme" style="min-height:26px;font-size:11px;">🗑️ 刪除此主題</button>
-          </div>
-        `;
+        const topRow = document.createElement('div');
+        topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:900;';
+        topRow.innerHTML = `<span>${ct.icon} ${escapeXml(ct.name)}（${ct.questions.length} 題）</span>`;
 
-        headerRow.querySelector('.btn-add-q-to-theme').addEventListener('click', () => {
-          expandedManagerThemeKeys.add(ct.key);
-          openQuestionEditor(ct.key, -1);
+        const btnGroup = document.createElement('div');
+        btnGroup.style.cssText = 'display:flex;gap:5px;flex-shrink:0;';
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'btn-pill btn-mode-random';
+        toggleBtn.textContent = isOpen ? '🔼 收合題目' : '📝 管理題目';
+        toggleBtn.addEventListener('click', () => {
+          expandedManageThemeKey = isOpen ? '' : ct.key;
+          renderAiManageThemesList();
         });
 
-        headerRow.querySelector('.btn-toggle-q-list').addEventListener('click', () => {
-          if (expandedManagerThemeKeys.has(ct.key)) expandedManagerThemeKeys.delete(ct.key);
-          else expandedManagerThemeKeys.add(ct.key);
-          renderAiThemesManager();
-        });
-
-        headerRow.querySelector('.btn-del-theme').addEventListener('click', () => {
+        const delThemeBtn = document.createElement('button');
+        delThemeBtn.type = 'button';
+        delThemeBtn.className = 'btn-pill btn-reset';
+        delThemeBtn.textContent = '🗑️ 刪主題';
+        delThemeBtn.addEventListener('click', () => {
           customThemes = customThemes.filter(x => x.key !== ct.key);
-          expandedManagerThemeKeys.delete(ct.key);
-          syncAfterCustomThemesChanged();
-          showToast(`已刪除主題「${ct.name}」！`, '🗑️');
+          if (expandedManageThemeKey === ct.key) expandedManageThemeKey = '';
+          rebuildQuestionsAndThemes(true);
+          selectedThemes = selectedThemes.filter(k => ALL_THEME_KEYS.includes(k));
+          if (selectedThemes.length === 0) selectedThemes = ALL_THEME_KEYS.slice();
+          questionOrder = generateSmartQuestionOrder(selectedThemes);
+          currentIndex = getNextUnansweredInOrder();
+          resetChallengeGate();
+          saveProgress();
+          renderAll();
+          renderAiManageThemesList();
+          showToast(`已刪除主題「${ct.name}」`, '🗑️');
         });
 
-        card.appendChild(headerRow);
+        btnGroup.appendChild(toggleBtn);
+        btnGroup.appendChild(delThemeBtn);
+        topRow.appendChild(btnGroup);
+        wrap.appendChild(topRow);
 
-        if (isExpanded) {
-          const qListWrap = document.createElement('div');
-          qListWrap.style.marginTop = '6px';
-          if (ct.questions.length === 0) {
-            qListWrap.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:4px 2px;">此主題尚無題目，請點上方「➕ 新增題目」。</div>';
-          } else {
-            const ansLabels = ['1號答案', '2號答案', '3號答案'];
-            ct.questions.forEach((item, qIdx) => {
-              const qItem = document.createElement('div');
-              qItem.className = 'ai-q-item';
-              qItem.innerHTML = `
-                <div style="flex:1;min-width:0;">
-                  <div style="font-weight:900;color:#0f172a;">${qIdx + 1}. ${escapeXml(item.q)}</div>
-                  <div style="color:#475569;margin-top:2px;">
-                    ① ${escapeXml(item.options[0])} ｜ ② ${escapeXml(item.options[1])} ｜ ③ ${escapeXml(item.options[2])}
-                    <span style="color:#059669;font-weight:900;">（正解：${ansLabels[item.answer] || '1號答案'}）</span>
+        if (isOpen) {
+          const qListBox = document.createElement('div');
+          qListBox.style.cssText = 'margin-top:8px;padding-top:6px;border-top:1px dashed #cbd5e1;display:flex;flex-direction:column;gap:6px;';
+
+          const addForm = document.createElement('div');
+          addForm.style.cssText = 'background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;';
+          addForm.innerHTML = `
+            <div style="font-size:12px;font-weight:900;color:#4338ca;">➕ 新增題目至「${escapeXml(ct.name)}」</div>
+            <input type="text" class="setup-input new-q-text" placeholder="輸入題目內容" style="font-size:12px;padding:6px 8px;" />
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
+              <input type="text" class="setup-input new-opt-1" placeholder="1號答案" style="font-size:12px;padding:5px 7px;" />
+              <input type="text" class="setup-input new-opt-2" placeholder="2號答案" style="font-size:12px;padding:5px 7px;" />
+              <input type="text" class="setup-input new-opt-3" placeholder="3號答案" style="font-size:12px;padding:5px 7px;" />
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select class="setup-input new-ans-sel" style="font-size:12px;padding:5px 7px;width:130px;">
+                <option value="0">正解：1號答案</option>
+                <option value="1">正解：2號答案</option>
+                <option value="2">正解：3號答案</option>
+              </select>
+              <input type="text" class="setup-input new-tip-text" placeholder="解析說明（選填）" style="font-size:12px;padding:5px 7px;flex:1;" />
+              <button type="button" class="btn-pill btn-official-start btn-add-q-submit">➕ 新增</button>
+            </div>
+          `;
+          addForm.querySelector('.btn-add-q-submit').addEventListener('click', () => {
+            const qVal = addForm.querySelector('.new-q-text').value.trim();
+            const o1 = addForm.querySelector('.new-opt-1').value.trim();
+            const o2 = addForm.querySelector('.new-opt-2').value.trim();
+            const o3 = addForm.querySelector('.new-opt-3').value.trim();
+            const ansVal = Number(addForm.querySelector('.new-ans-sel').value) || 0;
+            const tipVal = addForm.querySelector('.new-tip-text').value.trim() || '答對了！你真棒！';
+            if (!qVal || !o1 || !o2 || !o3) {
+              showToast('請完整填寫題目與三個答案選項！', '⚠️');
+              return;
+            }
+            ct.questions.push({ q: qVal, options: [o1, o2, o3], answer: ansVal, tip: tipVal });
+            rebuildQuestionsAndThemes(true);
+            questionOrder = generateSmartQuestionOrder(selectedThemes);
+            saveProgress();
+            renderAll();
+            renderAiManageThemesList();
+            showToast('✅ 已新增題目！', '➕');
+          });
+          qListBox.appendChild(addForm);
+
+          ct.questions.forEach((item, qIdx) => {
+            const qItemDiv = document.createElement('div');
+            qItemDiv.style.cssText = 'background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;font-size:12px;';
+            qItemDiv.innerHTML = `
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                <div style="font-weight:800;color:#0f172a;">${qIdx + 1}. ${escapeXml(item.q)}</div>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  <button type="button" class="btn-edit-single-q" style="color:#0284c7;font-weight:900;">✏️</button>
+                  <button type="button" class="btn-del-single-q" style="color:#e11d48;font-weight:900;">🗑️</button>
+                </div>
+              </div>
+              <div style="color:#475569;margin-top:2px;">
+                ① ${escapeXml(item.options[0])} ｜ ② ${escapeXml(item.options[1])} ｜ ③ ${escapeXml(item.options[2])}
+                <strong style="color:#059669;">（正解：${item.answer + 1}號）</strong>
+              </div>
+            `;
+            qItemDiv.querySelector('.btn-del-single-q').addEventListener('click', () => {
+              ct.questions.splice(qIdx, 1);
+              rebuildQuestionsAndThemes(true);
+              questionOrder = generateSmartQuestionOrder(selectedThemes);
+              if (currentIndex >= QUESTIONS.length) currentIndex = getNextUnansweredInOrder();
+              saveProgress();
+              renderAll();
+              renderAiManageThemesList();
+              showToast('已刪除該題目', '🗑️');
+            });
+            qItemDiv.querySelector('.btn-edit-single-q').addEventListener('click', () => {
+              qItemDiv.innerHTML = `
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <input type="text" class="setup-input ed-q" value="${escapeXml(item.q)}" style="font-size:12px;padding:4px 6px;" />
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
+                    <input type="text" class="setup-input ed-o1" value="${escapeXml(item.options[0])}" style="font-size:12px;padding:4px 6px;" />
+                    <input type="text" class="setup-input ed-o2" value="${escapeXml(item.options[1])}" style="font-size:12px;padding:4px 6px;" />
+                    <input type="text" class="setup-input ed-o3" value="${escapeXml(item.options[2])}" style="font-size:12px;padding:4px 6px;" />
+                  </div>
+                  <div style="display:flex;gap:4px;">
+                    <select class="setup-input ed-ans" style="font-size:12px;padding:4px 6px;width:120px;">
+                      <option value="0" ${item.answer === 0 ? 'selected' : ''}>正解：1號</option>
+                      <option value="1" ${item.answer === 1 ? 'selected' : ''}>正解：2號</option>
+                      <option value="2" ${item.answer === 2 ? 'selected' : ''}>正解：3號</option>
+                    </select>
+                    <input type="text" class="setup-input ed-tip" value="${escapeXml(item.tip || '')}" style="font-size:12px;padding:4px 6px;flex:1;" />
+                    <button type="button" class="btn-pill btn-official-start ed-save">💾 儲存</button>
                   </div>
                 </div>
-                <div style="display:flex;gap:4px;flex-shrink:0;">
-                  <button type="button" class="btn-pill btn-edit btn-edit-single-q" style="min-height:24px;padding:2px 7px;font-size:11px;">✏️ 編輯</button>
-                  <button type="button" class="btn-pill btn-reset btn-del-single-q" style="min-height:24px;padding:2px 7px;font-size:11px;">🗑️ 刪除</button>
-                </div>
               `;
-              qItem.querySelector('.btn-edit-single-q').addEventListener('click', () => openQuestionEditor(ct.key, qIdx));
-              qItem.querySelector('.btn-del-single-q').addEventListener('click', () => {
-                ct.questions.splice(qIdx, 1);
-                syncAfterCustomThemesChanged();
-                showToast(`已刪除第 ${qIdx + 1} 題！`, '🗑️');
+              qItemDiv.querySelector('.ed-save').addEventListener('click', () => {
+                const nq = qItemDiv.querySelector('.ed-q').value.trim();
+                const no1 = qItemDiv.querySelector('.ed-o1').value.trim();
+                const no2 = qItemDiv.querySelector('.ed-o2').value.trim();
+                const no3 = qItemDiv.querySelector('.ed-o3').value.trim();
+                if (!nq || !no1 || !no2 || !no3) return;
+                ct.questions[qIdx] = {
+                  q: nq,
+                  options: [no1, no2, no3],
+                  answer: Number(qItemDiv.querySelector('.ed-ans').value) || 0,
+                  tip: qItemDiv.querySelector('.ed-tip').value.trim() || '答對了！'
+                };
+                rebuildQuestionsAndThemes(true);
+                saveProgress();
+                renderAll();
+                renderAiManageThemesList();
+                showToast('✅ 題目修改已儲存！', '💾');
               });
-              qListWrap.appendChild(qItem);
             });
-          }
-          card.appendChild(qListWrap);
+            qListBox.appendChild(qItemDiv);
+          });
+
+          wrap.appendChild(qListBox);
         }
 
-        container.appendChild(card);
+        container.appendChild(wrap);
       });
     }
 
@@ -5007,22 +5648,70 @@
         return;
       }
 
-      const existing = customThemes.find(c => c.name === topic);
-      let targetKey = '';
-      if (existing) {
-        existing.questions.push(...generatedQuestions);
-        targetKey = existing.key;
-      } else {
-        targetKey = `ai_${Date.now()}`;
-        customThemes.push({ key: targetKey, name: topic, icon: '🤖', questions: generatedQuestions });
-      }
-      expandedManagerThemeKeys.add(targetKey);
-      syncAfterCustomThemesChanged(targetKey);
-      statusEl.textContent = `✅ 成功建立 AI 主題「${topic}」（共 ${generatedQuestions.length} 題），可在下方自由新增或刪除題目！`;
+      const key = `ai_${Date.now()}`;
+      customThemes.push({ key, name: topic, icon: '🤖', questions: generatedQuestions });
+      expandedManageThemeKey = key;
+      rebuildQuestionsAndThemes(true);
+      selectedThemes = [key];
+      questionOrder = generateSmartQuestionOrder(selectedThemes);
+      currentIndex = getNextUnansweredInOrder();
+      resetChallengeGate();
+      saveProgress();
+      renderAll();
+      renderAiManageThemesList();
+      statusEl.textContent = `✅ 成功建立 AI 主題「${topic}」（共 ${generatedQuestions.length} 題）！`;
       showToast(`🤖 AI 已生成「${topic}」共 ${generatedQuestions.length} 題！`, '🤖');
     }
 
     // ==================== 11. 彈窗與事件綁定 ====================
+    function renderReportModal() {
+      const answered = userStates.filter(s => s && s.status !== 'unanswered').length;
+      const correct = userStates.filter(s => s && s.status === 'correct').length;
+      const rate = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+      document.getElementById('rep-answered').textContent = answered;
+      document.getElementById('rep-correct').textContent = correct;
+      document.getElementById('rep-rate').textContent = `${rate}%`;
+      document.getElementById('rep-prizes-given').textContent = prizeLogs.length;
+
+      const list = document.getElementById('report-log-list');
+      list.innerHTML = '';
+      if (prizeLogs.length === 0) {
+        list.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:8px;">尚無中獎紀錄</div>';
+        return;
+      }
+      prizeLogs.forEach((l, idx) => {
+        const seqTxt = l.seqLabel || formatSeqLabel(prizeLogs.length - idx);
+        const row = document.createElement('div');
+        row.className = 'report-log-row';
+        const sigHtml = l.signature
+          ? `<img src="${l.signature}" alt="簽名" class="sig-thumb" />`
+          : `<span style="font-size:11.5px;color:#e11d48;font-weight:900;background:#ffe4e6;padding:2px 8px;border-radius:999px;">⏳ 待簽收</span>`;
+
+        const rightBox = document.createElement('div');
+        rightBox.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
+        rightBox.innerHTML = sigHtml;
+
+        if (l.signature) {
+          const revokeBtn = document.createElement('button');
+          revokeBtn.type = 'button';
+          revokeBtn.className = 'btn-pill btn-reset';
+          revokeBtn.style.cssText = 'min-height:26px;padding:2px 8px;font-size:11px;';
+          revokeBtn.textContent = '↩️ 退回補簽';
+          revokeBtn.addEventListener('click', () => revokeSignatureById(l.id, 'host'));
+          rightBox.appendChild(revokeBtn);
+        }
+
+        row.innerHTML = `
+          <div>
+            <div><span style="background:#0f172a;color:#fff;padding:1px 7px;border-radius:999px;font-size:11px;margin-right:4px;">${seqTxt}</span>${l.prizeIcon || '🎁'} <strong>${escapeXml(l.prizeName)}</strong>（${escapeXml(l.themeName)}）</div>
+            <div style="font-size:11px;color:#64748b;margin-top:2px;">${escapeXml(l.time)}</div>
+          </div>
+        `;
+        row.appendChild(rightBox);
+        list.appendChild(row);
+      });
+    }
+
     function initEventBindings() {
       const unlockAudioAndSyncBgm = () => {
         getAudioContext();
@@ -5046,12 +5735,13 @@
           showToast('請先在白框內手寫簽名再儲存喔！', '✍️');
           return;
         }
-        applyReceivedSignature(exportNormalizedSignatureDataUrl(hostCanvas));
+        applyReceivedSignatureById(activeBonusLogId || '', exportNormalizedSignatureDataUrl(hostCanvas));
       });
 
       const phoneModal = document.getElementById('phone-link-modal');
       document.getElementById('btn-phone-pad').addEventListener('click', () => {
         initHostMqttServer();
+        broadcastQueueSyncToPhone();
         phoneModal.classList.add('open');
       });
       document.getElementById('btn-close-phone-link').addEventListener('click', () => phoneModal.classList.remove('open'));
@@ -5129,7 +5819,7 @@
         }
         isBonusAnimating = false;
         document.getElementById('bonus-stage-modal').classList.remove('open');
-        goToNextQuestion();
+        goToNextQuestion(false);
       });
 
       document.getElementById('btn-start-challenge').addEventListener('click', startChallengeCountdown);
@@ -5142,7 +5832,7 @@
           renderAll();
         } else showToast('已經是第一題囉！', '⬅️');
       });
-      document.getElementById('btn-next').addEventListener('click', goToNextQuestion);
+      document.getElementById('btn-next').addEventListener('click', () => goToNextQuestion(false));
 
       document.getElementById('btn-tts').addEventListener('click', () => {
         ttsEnabled = !ttsEnabled;
@@ -5151,12 +5841,13 @@
         renderStats();
         showToast(ttsEnabled ? '已開啟自動語音朗讀' : '已關閉自動語音朗讀', ttsEnabled ? '🗣️' : '🤫');
       });
+      document.getElementById('btn-voice-cmd').addEventListener('click', toggleVoiceRecognition);
+      document.getElementById('btn-voice-confirm-yes').addEventListener('click', () => executeVoiceCommand({ action: 'CONFIRM_YES' }));
+      document.getElementById('btn-voice-confirm-no').addEventListener('click', () => executeVoiceCommand({ action: 'CONFIRM_NO' }));
+
       document.getElementById('btn-read-aloud').addEventListener('click', () => {
         if (isSpeakingNow) stopSpeech();
-        else {
-          forceRecoverSpeechEngine();
-          speakCurrentQuestion(true);
-        }
+        else speakCurrentQuestion(true);
       });
       document.getElementById('btn-tts-rate').addEventListener('click', () => {
         const rates = [0.85, 1.0, 1.15];
@@ -5378,7 +6069,8 @@
           userStates = QUESTIONS.map(() => ({ status: 'unanswered', selectedOption: null, spun: false }));
           optionOrders = QUESTIONS.map(() => createSingleRandomOptionOrder());
           prizeLogs = [];
-          activePendingPrize = null;
+          prizeSeqCounter = 0;
+          activeBonusLogId = null;
           prizes = prizes.map(p => ({
             ...p,
             count: typeof p.initialCount === 'number' ? p.initialCount : p.count
@@ -5389,8 +6081,9 @@
           resetChallengeGate();
           saveProgress();
           renderAll();
+          broadcastQueueSyncToPhone();
           launchConfetti('normal');
-          showToast('🎬 活動正式開始！作答、簽名明細與獎品庫存已全部歸零就位！', '🎬');
+          showToast('🎬 活動正式開始！作答、序號簽名明細與獎品庫存已全部歸零就位！', '🎬');
         });
       });
 
@@ -5467,109 +6160,47 @@
           const savedKey = localStorage.getItem('gemini_api_key_local');
           if (savedKey) document.getElementById('input-gemini-key').value = savedKey;
         } catch (e) {}
-        renderAiThemesManager();
+        renderAiManageThemesList();
         aiModal.classList.add('open');
       });
       document.getElementById('btn-close-ai-quiz').addEventListener('click', () => aiModal.classList.remove('open'));
       document.querySelectorAll('.ai-chip').forEach(ch => ch.addEventListener('click', () => { document.getElementById('input-ai-topic').value = ch.dataset.topic; }));
       document.getElementById('btn-generate-ai-quiz').addEventListener('click', generateAiQuizWithGemini);
-
       document.getElementById('btn-create-blank-theme').addEventListener('click', () => {
         const topic = document.getElementById('input-ai-topic').value.trim();
-        const statusEl = document.getElementById('ai-status-msg');
         if (!topic) {
-          statusEl.textContent = '⚠️ 請先在上方「主題名稱」輸入新主題名稱再按建立喔！';
+          showToast('請先在上方輸入新主題名稱！', '⚠️');
           return;
         }
-        const existing = customThemes.find(c => c.name === topic);
-        if (existing) {
-          expandedManagerThemeKeys.add(existing.key);
-          renderAiThemesManager();
-          openQuestionEditor(existing.key, -1);
-          return;
-        }
-        const newKey = `custom_${Date.now()}`;
-        customThemes.push({ key: newKey, name: topic, icon: '📝', questions: [] });
-        expandedManagerThemeKeys.add(newKey);
-        syncAfterCustomThemesChanged(newKey);
-        statusEl.textContent = `✅ 已建立新主題「${topic}」，請新增題目！`;
-        openQuestionEditor(newKey, -1);
-      });
-
-      const qEditorModal = document.getElementById('question-editor-modal');
-      document.getElementById('btn-close-q-editor').addEventListener('click', () => qEditorModal.classList.remove('open'));
-      document.getElementById('btn-save-q-editor').addEventListener('click', () => {
-        if (!editingQuestionContext) return;
-        const ct = customThemes.find(c => c.key === editingQuestionContext.themeKey);
-        if (!ct) return;
-        const qText = document.getElementById('qe-question').value.trim();
-        const opt0 = document.getElementById('qe-opt0').value.trim();
-        const opt1 = document.getElementById('qe-opt1').value.trim();
-        const opt2 = document.getElementById('qe-opt2').value.trim();
-        const answer = Number(document.getElementById('qe-answer').value) || 0;
-        const tip = document.getElementById('qe-tip').value.trim() || '太棒了！你成功答對了這道題目！';
-
-        if (!qText || !opt0 || !opt1 || !opt2) {
-          showToast('請完整填寫題目與三個答案內容喔！', '⚠️');
-          return;
-        }
-        const newObj = { q: qText, options: [opt0, opt1, opt2], answer, tip };
-        if (editingQuestionContext.qIndex >= 0) {
-          ct.questions[editingQuestionContext.qIndex] = newObj;
-          showToast('已更新題目內容！', '✅');
-        } else {
-          ct.questions.push(newObj);
-          showToast(`已新增題目至「${ct.name}」！`, '➕');
-        }
-        qEditorModal.classList.remove('open');
-        syncAfterCustomThemesChanged(ct.key);
+        const key = `custom_${Date.now()}`;
+        customThemes.push({ key, name: topic, icon: '📝', questions: [] });
+        expandedManageThemeKey = key;
+        rebuildQuestionsAndThemes(true);
+        saveProgress();
+        renderAll();
+        renderAiManageThemesList();
+        showToast(`已建立空白主題「${topic}」，請在下方新增題目！`, '📝');
       });
 
       const repModal = document.getElementById('report-backup-modal');
-      function renderReportModal() {
-        const answered = userStates.filter(s => s && s.status !== 'unanswered').length;
-        const correct = userStates.filter(s => s && s.status === 'correct').length;
-        const rate = answered > 0 ? Math.round((correct / answered) * 100) : 0;
-        document.getElementById('rep-answered').textContent = answered;
-        document.getElementById('rep-correct').textContent = correct;
-        document.getElementById('rep-rate').textContent = `${rate}%`;
-        document.getElementById('rep-prizes-given').textContent = prizeLogs.length;
-
-        const list = document.getElementById('report-log-list');
-        list.innerHTML = '';
-        if (prizeLogs.length === 0) {
-          list.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:8px;">尚無中獎紀錄</div>';
-          return;
-        }
-        prizeLogs.forEach(l => {
-          const row = document.createElement('div');
-          row.className = 'report-log-row';
-          const sigHtml = l.signature
-            ? `<img src="${l.signature}" alt="簽名" class="sig-thumb" />`
-            : `<span style="font-size:11px;color:#94a3b8;">（未簽名）</span>`;
-          row.innerHTML = `
-            <div>
-              <div>${l.prizeIcon || '🎁'} <strong>${l.prizeName}</strong>（${l.themeName}）</div>
-              <div style="font-size:11px;color:#64748b;">${l.time}</div>
-            </div>
-            <div style="flex-shrink:0;">${sigHtml}</div>
-          `;
-          list.appendChild(row);
-        });
-      }
       document.getElementById('btn-report-backup').addEventListener('click', () => { renderReportModal(); repModal.classList.add('open'); });
       document.getElementById('btn-close-report-backup').addEventListener('click', () => repModal.classList.remove('open'));
       document.getElementById('btn-export-report-xlsx').addEventListener('click', exportReportWithSignaturesXlsx);
+      document.getElementById('btn-export-report-docx').addEventListener('click', exportReportWithSignaturesDocx);
       document.getElementById('btn-clear-prize-logs').addEventListener('click', () => {
         requestHostPin('清除中獎與簽名明細紀錄', () => {
           prizeLogs = [];
+          prizeSeqCounter = 0;
+          activeBonusLogId = null;
           saveProgress();
+          updatePendingSignBadges();
+          broadcastQueueSyncToPhone();
           renderReportModal();
           showToast('已清除中獎明細！', '🗑️');
         });
       });
       document.getElementById('btn-export-backup').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify({ eventConfig, prizes, prizeLogs, customThemes, challengeSeconds }, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify({ eventConfig, prizes, prizeLogs, prizeSeqCounter, customThemes, challengeSeconds }, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `安全守護神_備份_${eventConfig.date}.json`;
@@ -5585,7 +6216,10 @@
           const data = JSON.parse(await file.text());
           if (Array.isArray(data.customThemes)) customThemes = data.customThemes;
           if (Array.isArray(data.prizes)) prizes = data.prizes;
-          if (Array.isArray(data.prizeLogs)) prizeLogs = data.prizeLogs;
+          if (Array.isArray(data.prizeLogs)) {
+            prizeLogs = data.prizeLogs;
+            normalizePrizeLogs();
+          }
           if (data.eventConfig) eventConfig = data.eventConfig;
           if ([0, 15, 30, 60].includes(Number(data.challengeSeconds))) challengeSeconds = Number(data.challengeSeconds);
           rebuildQuestionsAndThemes(true);
@@ -5595,6 +6229,7 @@
           resetChallengeGate();
           saveProgress();
           renderAll();
+          broadcastQueueSyncToPhone();
           renderReportModal();
           showToast('已成功還原備份資料！', '📂');
         } catch (err) {
