@@ -1321,6 +1321,9 @@
           <button id="btn-voice-cmd" type="button" class="btn-pill btn-voice-cmd" title="開啟麥克風聲控作答（說出 1號答案 / 2號答案 / 3號答案）">
             <span id="voice-cmd-icon">🎙️</span><span id="voice-cmd-label">聲控關</span>
           </button>
+          <button id="btn-bgm-select" type="button" class="btn-pill btn-sound" title="切換等待進入遊戲背景音樂 (BGM 1 ~ BGM 3)">
+            <span>🎵</span><span id="top-bgm-label">等待BGM 1</span>
+          </button>
           <button id="btn-sound" type="button" class="btn-pill btn-sound">
             <span id="sound-icon">🔊</span><span id="sound-label">音效開</span>
           </button>
@@ -1388,6 +1391,13 @@
           <p id="gate-desc" style="margin:0;font-size:14.5px;font-weight:700;color:#475569;max-width:420px;">
             按下按鈕後會立刻揭曉題目並開始 <strong>30 秒倒數計時</strong>，看看你能不能在時間內答對！
           </p>
+          <!-- 🎵 等待進入遊戲 BGM 1 ~ 3 選擇器 -->
+          <div id="lobby-bgm-selector" style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:#f0f9ff;border:1.5px solid #7dd3fc;padding:5px 12px;border-radius:999px;">
+            <span style="font-size:12.5px;font-weight:900;color:#0369a1;">🎵 等待音樂：</span>
+            <button type="button" class="btn-pill btn-mode-random lobby-bgm-btn" data-bgm="1">BGM 1</button>
+            <button type="button" class="btn-pill btn-sample lobby-bgm-btn" data-bgm="2">BGM 2</button>
+            <button type="button" class="btn-pill btn-sample lobby-bgm-btn" data-bgm="3">BGM 3</button>
+          </div>
           <div id="gate-voice-hint" style="display:none;font-size:13px;font-weight:900;color:#be123c;background:#fff1f2;border:1.5px solid #fda4af;padding:5px 14px;border-radius:999px;">
             🎙️ 聲控聆聽中：可直接說「開始挑戰」進入本題，或說「下一題」隨機換題！
           </div>
@@ -2122,6 +2132,7 @@
     let soundEnabled = true;
     let ttsEnabled = true;
     let signatureEnabled = true;
+    let selectedLobbyBgm = 1; // 1: 等待進入遊戲BGM.mp3, 2: 等待進入遊戲BGM1.mp3, 3: 等待進入遊戲BGM2.mp3
     let ttsRate = 1.0;
     let isSpeakingNow = false;
     let cachedZhVoice = null;
@@ -2309,6 +2320,7 @@
           if (typeof data.soundEnabled === 'boolean') soundEnabled = data.soundEnabled;
           if (typeof data.ttsEnabled === 'boolean') ttsEnabled = data.ttsEnabled;
           if (typeof data.signatureEnabled === 'boolean') signatureEnabled = data.signatureEnabled;
+          if ([1, 2, 3].includes(Number(data.selectedLobbyBgm))) selectedLobbyBgm = Number(data.selectedLobbyBgm);
           if ([0.85, 1.0, 1.15].includes(Number(data.ttsRate))) ttsRate = Number(data.ttsRate);
           if (data.eventConfig) {
             eventConfig = {
@@ -2393,9 +2405,29 @@
     const playCountdownBeep = (urgent) => playTone([urgent ? 880 : 660], 'sine', 0.05, 0.1);
     const playTimeUpSound = () => playTone([392, 349.23, 293.66], 'sawtooth', 0.14, 0.12);
 
-    // 三段 Web Audio API 動態背景音樂引擎
+    // 🎵 5 首專屬 MP3 音檔播放器 ＋ Web Audio 自動備援音樂引擎
+    const BGM_FILE_MAP = {
+      lobby1: '等待進入遊戲BGM.mp3',
+      lobby2: '等待進入遊戲BGM1.mp3',
+      lobby3: '等待進入遊戲BGM2.mp3',
+      chestSelect: '選寶箱時BGM.mp3',
+      chestOpened: '開獎後BGM.mp3'
+    };
+    const bgmAudioCache = {};
+    let activeHtmlAudio = null;
     let currentBgmMode = 'none';
     let bgmLoopTimer = null;
+
+    function getHtmlAudioTrack(trackKey, loop = true) {
+      if (!bgmAudioCache[trackKey]) {
+        const audio = new Audio(BGM_FILE_MAP[trackKey]);
+        audio.preload = 'auto';
+        bgmAudioCache[trackKey] = audio;
+      }
+      const el = bgmAudioCache[trackKey];
+      el.loop = loop;
+      return el;
+    }
 
     function stopAllBackgroundMusic() {
       currentBgmMode = 'none';
@@ -2403,25 +2435,48 @@
         clearTimeout(bgmLoopTimer);
         bgmLoopTimer = null;
       }
+      if (activeHtmlAudio) {
+        try {
+          activeHtmlAudio.pause();
+          activeHtmlAudio.currentTime = 0;
+        } catch (e) {}
+        activeHtmlAudio = null;
+      }
     }
 
-    function startLobbyBgm() {
-      if (!soundEnabled) {
-        stopAllBackgroundMusic();
-        return;
-      }
-      if (currentBgmMode === 'lobby') return;
-      stopAllBackgroundMusic();
-      currentBgmMode = 'lobby';
-      const melody = [
-        [523.25, 0.34], [659.25, 0.34], [783.99, 0.34], [659.25, 0.34],
-        [587.33, 0.34], [783.99, 0.34], [880.00, 0.34], [783.99, 0.34],
-        [659.25, 0.34], [523.25, 0.34], [587.33, 0.34], [659.25, 0.34],
-        [523.25, 0.68], [0, 0.34]
-      ];
+    function updateLobbyBgmSelectorUI() {
+      const topLbl = document.getElementById('top-bgm-label');
+      if (topLbl) topLbl.textContent = `等待BGM ${selectedLobbyBgm}`;
+      document.querySelectorAll('.lobby-bgm-btn').forEach(btn => {
+        const num = Number(btn.dataset.bgm);
+        const isActive = num === selectedLobbyBgm;
+        btn.className = `btn-pill ${isActive ? 'btn-mode-random' : 'btn-sample'} lobby-bgm-btn`;
+      });
+    }
+
+    function playFallbackSynthLobby(bgmNum) {
+      const melodies = {
+        1: [
+          [523.25, 0.32], [659.25, 0.32], [783.99, 0.32], [659.25, 0.32],
+          [587.33, 0.32], [783.99, 0.32], [880.00, 0.32], [783.99, 0.32],
+          [659.25, 0.32], [523.25, 0.32], [587.33, 0.32], [659.25, 0.32],
+          [523.25, 0.64], [0, 0.32]
+        ],
+        2: [
+          [659.25, 0.24], [659.25, 0.24], [783.99, 0.24], [987.77, 0.24],
+          [880.00, 0.24], [783.99, 0.24], [659.25, 0.48],
+          [587.33, 0.24], [659.25, 0.24], [783.99, 0.48], [0, 0.24]
+        ],
+        3: [
+          [587.33, 0.28], [739.99, 0.28], [880.00, 0.28], [1174.66, 0.28],
+          [987.77, 0.28], [880.00, 0.28], [739.99, 0.28], [659.25, 0.28],
+          [587.33, 0.56], [0, 0.28]
+        ]
+      };
+      const melody = melodies[bgmNum] || melodies[1];
       let stepIdx = 0;
       function tickLobby() {
-        if (currentBgmMode !== 'lobby' || !soundEnabled) return;
+        if (currentBgmMode !== `lobby${bgmNum}` || !soundEnabled) return;
         const [freq, dur] = melody[stepIdx % melody.length];
         stepIdx++;
         if (freq > 0) {
@@ -2430,7 +2485,7 @@
             if (ctx && ctx.state === 'running') {
               const osc = ctx.createOscillator();
               const g = ctx.createGain();
-              osc.type = 'sine';
+              osc.type = bgmNum === 2 ? 'triangle' : 'sine';
               osc.frequency.setValueAtTime(freq, ctx.currentTime);
               g.gain.setValueAtTime(0.001, ctx.currentTime);
               g.gain.exponentialRampToValueAtTime(0.055, ctx.currentTime + 0.03);
@@ -2447,13 +2502,30 @@
       tickLobby();
     }
 
-    function startBonusSuspenseBgm() {
+    function startLobbyBgm() {
+      updateLobbyBgmSelectorUI();
       if (!soundEnabled) {
         stopAllBackgroundMusic();
         return;
       }
+      const modeKey = `lobby${selectedLobbyBgm}`;
+      if (currentBgmMode === modeKey) return;
       stopAllBackgroundMusic();
-      currentBgmMode = 'suspense';
+      currentBgmMode = modeKey;
+
+      const audioEl = getHtmlAudioTrack(modeKey, true);
+      audioEl.volume = 0.65;
+      audioEl.currentTime = 0;
+      activeHtmlAudio = audioEl;
+      audioEl.play().catch(() => {
+        if (currentBgmMode === modeKey) {
+          activeHtmlAudio = null;
+          playFallbackSynthLobby(selectedLobbyBgm);
+        }
+      });
+    }
+
+    function playFallbackSynthSuspense() {
       const bassNotes = [130.81, 138.59, 130.81, 146.83];
       let beat = 0;
       function tickSuspense() {
@@ -2479,6 +2551,26 @@
         bgmLoopTimer = setTimeout(tickSuspense, 380);
       }
       tickSuspense();
+    }
+
+    function startBonusSuspenseBgm() {
+      if (!soundEnabled) {
+        stopAllBackgroundMusic();
+        return;
+      }
+      stopAllBackgroundMusic();
+      currentBgmMode = 'suspense';
+
+      const audioEl = getHtmlAudioTrack('chestSelect', true);
+      audioEl.volume = 0.72;
+      audioEl.currentTime = 0;
+      activeHtmlAudio = audioEl;
+      audioEl.play().catch(() => {
+        if (currentBgmMode === 'suspense') {
+          activeHtmlAudio = null;
+          playFallbackSynthSuspense();
+        }
+      });
     }
 
     function startTwoSecondDrumRoll() {
@@ -2516,9 +2608,7 @@
       tickDrum();
     }
 
-    function playFireworkCelebrationBgm() {
-      if (!soundEnabled) return;
-      stopAllBackgroundMusic();
+    function playFallbackSynthCelebration() {
       playTone([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], 'triangle', 0.065, 0.18);
       try {
         const ctx = getAudioContext();
@@ -2546,7 +2636,23 @@
       } catch (e) {}
     }
 
+    function playFireworkCelebrationBgm() {
+      if (!soundEnabled) return;
+      stopAllBackgroundMusic();
+      currentBgmMode = 'opened';
+
+      const audioEl = getHtmlAudioTrack('chestOpened', false);
+      audioEl.volume = 0.85;
+      audioEl.currentTime = 0;
+      activeHtmlAudio = audioEl;
+      audioEl.play().catch(() => {
+        activeHtmlAudio = null;
+        playFallbackSynthCelebration();
+      });
+    }
+
     function syncBgmWithCurrentScreen() {
+      updateLobbyBgmSelectorUI();
       if (!soundEnabled) {
         stopAllBackgroundMusic();
         return;
@@ -4744,10 +4850,29 @@
 
     function buildStoreZip(filesMap, mimeType) {
       const enc = new TextEncoder();
-      const entries = Object.entries(filesMap).map(([name, content]) => ({
-        nameBytes: enc.encode(name),
-        dataBytes: typeof content === 'string' ? enc.encode(content) : content
-      }));
+      const crcTable = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[i] = c >>> 0;
+      }
+      function computeCrc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      const entries = Object.entries(filesMap).map(([name, content]) => {
+        const nameBytes = enc.encode(name);
+        const dataBytes = typeof content === 'string' ? enc.encode(content) : content;
+        return {
+          nameBytes,
+          dataBytes,
+          crc32: computeCrc32(dataBytes)
+        };
+      });
       const parts = [];
       const centralDir = [];
       let offset = 0;
@@ -4758,15 +4883,17 @@
         dv.setUint32(0, 0x04034b50, true);
         dv.setUint16(4, 20, true);
         dv.setUint16(26, e.nameBytes.length, true);
-        localHeader.set(e.nameBytes, 30);
+        dv.setUint32(14, e.crc32, true);
         dv.setUint32(18, e.dataBytes.length, true);
         dv.setUint32(22, e.dataBytes.length, true);
+        localHeader.set(e.nameBytes, 30);
 
         const cd = new Uint8Array(46 + e.nameBytes.length);
         const cdv = new DataView(cd.buffer);
         cdv.setUint32(0, 0x02014b50, true);
         cdv.setUint16(4, 20, true);
         cdv.setUint16(6, 20, true);
+        cdv.setUint32(16, e.crc32, true);
         cdv.setUint32(20, e.dataBytes.length, true);
         cdv.setUint32(24, e.dataBytes.length, true);
         cdv.setUint16(28, e.nameBytes.length, true);
@@ -5017,9 +5144,10 @@
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Microsoft JhengHei" w:eastAsia="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei"/>
+          <w:b/><w:bCs/>
           <w:sz w:val="21"/><w:szCs w:val="21"/>
         </w:rPr>
-        <w:t xml:space="preserve">經辦人簽章：____________________          現場督導／主管核章：____________________</w:t>
+        <w:t xml:space="preserve">承辦人簽章：＿＿＿＿＿＿＿＿＿＿        現場督導／單位主管核章：＿＿＿＿＿＿＿＿＿＿</w:t>
       </w:r>
     </w:p>
     <w:sectPr>
@@ -5029,10 +5157,42 @@
   </w:body>
 </w:document>`;
 
+      const wordStylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Microsoft JhengHei" w:eastAsia="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei" w:cs="Microsoft JhengHei"/>
+        <w:sz w:val="22"/>
+        <w:szCs w:val="22"/>
+      </w:rPr>
+    </w:rPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+  </w:style>
+  <w:style w:type="table" w:default="1" w:styleId="TableNormal">
+    <w:name w:val="Normal Table"/>
+  </w:style>
+</w:styles>`;
+
+      const wordSettingsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:defaultTabStop w:val="420"/>
+</w:settings>`;
+
+      const allDocRels = [
+        '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>',
+        '<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>',
+        ...docRels
+      ];
+
       const files = {
-        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>',
         '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
-        'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${docRels.join('')}</Relationships>`,
+        'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${allDocRels.join('')}</Relationships>`,
+        'word/styles.xml': wordStylesXml,
+        'word/settings.xml': wordSettingsXml,
         'word/document.xml': documentXml,
         ...mediaFiles
       };
@@ -5845,9 +6005,25 @@
       document.getElementById('btn-voice-confirm-yes').addEventListener('click', () => executeVoiceCommand({ action: 'CONFIRM_YES' }));
       document.getElementById('btn-voice-confirm-no').addEventListener('click', () => executeVoiceCommand({ action: 'CONFIRM_NO' }));
 
-      document.getElementById('btn-read-aloud').addEventListener('click', () => {
-        if (isSpeakingNow) stopSpeech();
-        else speakCurrentQuestion(true);
+      function switchLobbyBgmTrack(bgmNum) {
+        selectedLobbyBgm = bgmNum;
+        saveProgress();
+        updateLobbyBgmSelectorUI();
+        if (soundEnabled) {
+          getAudioContext();
+          if (!isChallengeStarted || currentIndex < 0) {
+            stopAllBackgroundMusic();
+            startLobbyBgm();
+          }
+        }
+        showToast(`🎵 已切換為【等待進入遊戲 BGM ${bgmNum}】`, '🎵');
+      }
+      document.querySelectorAll('.lobby-bgm-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchLobbyBgmTrack(Number(btn.dataset.bgm) || 1));
+      });
+      document.getElementById('btn-bgm-select').addEventListener('click', () => {
+        const nextNum = (selectedLobbyBgm % 3) + 1;
+        switchLobbyBgmTrack(nextNum);
       });
       document.getElementById('btn-tts-rate').addEventListener('click', () => {
         const rates = [0.85, 1.0, 1.15];
