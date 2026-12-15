@@ -2254,6 +2254,7 @@
           soundEnabled,
           ttsEnabled,
           signatureEnabled,
+          selectedLobbyBgm,
           ttsRate,
           eventConfig
         }));
@@ -2263,7 +2264,7 @@
     function loadProgress() {
       rebuildQuestionsAndThemes(false);
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('little_safety_guardian_v9_dual_sync');
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const data = JSON.parse(raw);
           if (Array.isArray(data.customThemes)) {
@@ -2296,12 +2297,12 @@
               };
             });
           }
+          if (typeof data.prizeSeqCounter === 'number') {
+            prizeSeqCounter = Math.max(0, parseInt(data.prizeSeqCounter, 10) || 0);
+          }
           if (Array.isArray(data.prizeLogs)) {
             prizeLogs = data.prizeLogs;
             normalizePrizeLogs();
-          }
-          if (typeof data.prizeSeqCounter === 'number') {
-            prizeSeqCounter = Math.max(prizeSeqCounter, data.prizeSeqCounter);
           }
           if ([0, 15, 30, 60].includes(Number(data.challengeSeconds))) {
             challengeSeconds = Number(data.challengeSeconds);
@@ -2330,7 +2331,7 @@
       currentIndex = questionOrder.length > 0 ? questionOrder[0] : -1;
     }
 
-    // ==================== 4. 動態背景、三段 Web Audio 背景音樂、煙火與 TTS 防卡死看門狗 ====================
+    // ==================== 4. 動態背景、音效與音訊引擎 ====================
     function updateDynamicBackground(idx) {
       const layer = document.getElementById('dynamic-bg-layer');
       if (!layer) return;
@@ -2392,10 +2393,11 @@
 
     const playCorrectSound = () => playTone([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.08, 0.16);
     const playWrongSound = () => playTone([349.23, 311.13], 'sine', 0.12, 0.14);
+    const playPrizeWinSound = () => playTone([523.25, 659.25, 783.99, 1046.5, 1318.5], 'triangle', 0.07, 0.18);
     const playCountdownBeep = (urgent) => playTone([urgent ? 880 : 660], 'sine', 0.05, 0.1);
     const playTimeUpSound = () => playTone([392, 349.23, 293.66], 'sawtooth', 0.14, 0.12);
 
-    // 🎵 5 首專屬 MP3 音檔播放器 ＋ Web Audio 自動備援音樂引擎
+    // 🎵 5 首專屬 MP3 音檔播放器 ＋ Web Audio 自動裁切頭尾靜音／零斷點無縫循環引擎
     const BGM_FILE_MAP = {
       lobby1: '等待進入遊戲BGM.mp3',
       lobby2: '等待進入遊戲BGM1.mp3',
@@ -2404,9 +2406,14 @@
       chestOpened: '開獎後BGM.mp3'
     };
     const bgmAudioCache = {};
+    const bgmDecodedBufferCache = {}; // { buffer, loopStart, loopEnd }
+    const bgmDecodePromises = {};
     let activeHtmlAudio = null;
+    let activeBufferNode = null;
+    let activeBufferGain = null;
     let currentBgmMode = 'none';
     let bgmLoopTimer = null;
+    let bgmPlaySessionId = 0;
 
     function getHtmlAudioTrack(trackKey, loop = true) {
       if (!bgmAudioCache[trackKey]) {
@@ -2419,19 +2426,150 @@
       return el;
     }
 
-    function stopAllBackgroundMusic() {
+    // 自動偵測並裁切 MP3 編碼產生的頭尾空白靜音，找出精準的零斷點循環區間
+    function computeTrimmedLoopBounds(audioBuffer) {
+      const sampleRate = audioBuffer.sampleRate;
+      const length = audioBuffer.length;
+      const channels = audioBuffer.numberOfChannels;
+      const threshold = 0.0045; // 靜音判定門檻（約 -47dB）
+      let firstNonSilent = 0;
+      let lastNonSilent = length - 1;
+
+      outerStart:
+      for (let i = 0; i < length; i += 4) {
+        for (let ch = 0; ch < channels; ch++) {
+          if (Math.abs(audioBuffer.getChannelData(ch)[i]) > threshold) {
+            firstNonSilent = Math.max(0, i - Math.floor(sampleRate * 0.004));
+            break outerStart;
+          }
+        }
+      }
+
+      outerEnd:
+      for (let i = length - 1; i >= firstNonSilent; i -= 4) {
+        for (let ch = 0; ch < channels; ch++) {
+          if (Math.abs(audioBuffer.getChannelData(ch)[i]) > threshold) {
+            lastNonSilent = Math.min(length - 1, i + Math.floor(sampleRate * 0.004));
+            break outerEnd;
+          }
+        }
+      }
+
+      const loopStart = firstNonSilent / sampleRate;
+      const loopEnd = Math.max(loopStart + 0.25, lastNonSilent / sampleRate);
+      return { loopStart, loopEnd };
+    }
+
+    async function loadAndDecodeGaplessBuffer(trackKey) {
+      if (bgmDecodedBufferCache[trackKey]) return bgmDecodedBufferCache[trackKey];
+      if (bgmDecodePromises[trackKey]) return bgmDecodePromises[trackKey];
+
+      bgmDecodePromises[trackKey] = (async () => {
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return null;
+          const resp = await fetch(BGM_FILE_MAP[trackKey]);
+          if (!resp.ok) return null;
+          const arrayBuf = await resp.arrayBuffer();
+          const audioBuf = await ctx.decodeAudioData(arrayBuf);
+          const bounds = computeTrimmedLoopBounds(audioBuf);
+          const entry = {
+            buffer: audioBuf,
+            loopStart: bounds.loopStart,
+            loopEnd: bounds.loopEnd
+          };
+          bgmDecodedBufferCache[trackKey] = entry;
+          return entry;
+        } catch (e) {
+          return null;
+        } finally {
+          delete bgmDecodePromises[trackKey];
+        }
+      })();
+
+      return bgmDecodePromises[trackKey];
+    }
+
+    // 預先背景解碼所有循環音軌，確保切換時零等待
+    function preloadGaplessTracks() {
+      ['lobby1', 'lobby2', 'lobby3', 'chestSelect', 'chestOpened'].forEach(k => {
+        loadAndDecodeGaplessBuffer(k);
+      });
+    }
+
+    // 停止背景音樂並執行 0.22 秒平滑淡出，避免音訊突然被切斷產生爆音
+    function stopAllBackgroundMusic(immediate = false) {
+      bgmPlaySessionId++;
       currentBgmMode = 'none';
       if (bgmLoopTimer) {
         clearTimeout(bgmLoopTimer);
         bgmLoopTimer = null;
       }
-      if (activeHtmlAudio) {
+
+      if (activeBufferNode) {
+        const nodeToStop = activeBufferNode;
+        const gainToFade = activeBufferGain;
+        activeBufferNode = null;
+        activeBufferGain = null;
         try {
-          activeHtmlAudio.pause();
-          activeHtmlAudio.currentTime = 0;
+          const ctx = getAudioContext();
+          if (!immediate && ctx && gainToFade && ctx.state === 'running') {
+            const now = ctx.currentTime;
+            gainToFade.gain.cancelScheduledValues(now);
+            gainToFade.gain.setValueAtTime(Math.max(0.001, gainToFade.gain.value), now);
+            gainToFade.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+            setTimeout(() => {
+              try { nodeToStop.stop(); nodeToStop.disconnect(); } catch (e) {}
+            }, 240);
+          } else {
+            nodeToStop.stop();
+            nodeToStop.disconnect();
+          }
         } catch (e) {}
-        activeHtmlAudio = null;
       }
+
+      if (activeHtmlAudio) {
+        const htmlEl = activeHtmlAudio;
+        activeHtmlAudio = null;
+        try {
+          htmlEl.pause();
+          htmlEl.currentTime = 0;
+        } catch (e) {}
+      }
+    }
+
+    function playDecodedGaplessTrack(entry, volume = 0.65, loop = true) {
+      const ctx = getAudioContext();
+      if (!ctx || !entry || !entry.buffer) return false;
+      if (ctx.state === 'suspended') ctx.resume();
+
+      const source = ctx.createBufferSource();
+      source.buffer = entry.buffer;
+      source.loop = loop;
+      if (loop) {
+        source.loopStart = entry.loopStart;
+        source.loopEnd = entry.loopEnd;
+      }
+
+      const gainNode = ctx.createGain();
+      const now = ctx.currentTime;
+      gainNode.gain.setValueAtTime(0.001, now);
+      gainNode.gain.exponentialRampToValueAtTime(Math.max(0.01, volume), now + 0.14); // 柔和淡入
+
+      source.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
+      source.onended = () => {
+        if (activeBufferNode === source) {
+          activeBufferNode = null;
+          activeBufferGain = null;
+        }
+      };
+
+      activeBufferNode = source;
+      activeBufferGain = gainNode;
+      source.start(now, loop ? entry.loopStart : 0);
+      return true;
     }
 
     function updateLobbyBgmSelectorUI() {
@@ -2487,17 +2625,26 @@
       tickLobby();
     }
 
-    function startLobbyBgm() {
+    async function startLobbyBgm() {
       updateLobbyBgmSelectorUI();
       if (!soundEnabled) {
-        stopAllBackgroundMusic();
+        stopAllBackgroundMusic(true);
         return;
       }
       const modeKey = `lobby${selectedLobbyBgm}`;
       if (currentBgmMode === modeKey) return;
-      stopAllBackgroundMusic();
+      stopAllBackgroundMusic(false);
       currentBgmMode = modeKey;
+      const session = ++bgmPlaySessionId;
 
+      const decoded = await loadAndDecodeGaplessBuffer(modeKey);
+      if (session !== bgmPlaySessionId || currentBgmMode !== modeKey) return;
+
+      if (decoded && playDecodedGaplessTrack(decoded, 0.65, true)) {
+        return;
+      }
+
+      // 若為本機 file:// 限制 fetch 解碼，則自動退回 HTML5 Audio 循環播放
       const audioEl = getHtmlAudioTrack(modeKey, true);
       audioEl.volume = 0.65;
       audioEl.currentTime = 0;
@@ -2538,13 +2685,21 @@
       tickSuspense();
     }
 
-    function startBonusSuspenseBgm() {
+    async function startBonusSuspenseBgm() {
       if (!soundEnabled) {
-        stopAllBackgroundMusic();
+        stopAllBackgroundMusic(true);
         return;
       }
-      stopAllBackgroundMusic();
+      stopAllBackgroundMusic(false);
       currentBgmMode = 'suspense';
+      const session = ++bgmPlaySessionId;
+
+      const decoded = await loadAndDecodeGaplessBuffer('chestSelect');
+      if (session !== bgmPlaySessionId || currentBgmMode !== 'suspense') return;
+
+      if (decoded && playDecodedGaplessTrack(decoded, 0.72, true)) {
+        return;
+      }
 
       const audioEl = getHtmlAudioTrack('chestSelect', true);
       audioEl.volume = 0.72;
@@ -2560,7 +2715,7 @@
 
     function startTwoSecondDrumRoll() {
       if (!soundEnabled) return;
-      stopAllBackgroundMusic();
+      stopAllBackgroundMusic(false);
       currentBgmMode = 'drumroll';
       const startTime = performance.now();
       const durationMs = 1950;
@@ -2621,10 +2776,18 @@
       } catch (e) {}
     }
 
-    function playFireworkCelebrationBgm() {
+    async function playFireworkCelebrationBgm() {
       if (!soundEnabled) return;
-      stopAllBackgroundMusic();
+      stopAllBackgroundMusic(true);
       currentBgmMode = 'opened';
+      const session = ++bgmPlaySessionId;
+
+      const decoded = await loadAndDecodeGaplessBuffer('chestOpened');
+      if (session !== bgmPlaySessionId || currentBgmMode !== 'opened') return;
+
+      if (decoded && playDecodedGaplessTrack(decoded, 0.85, false)) {
+        return;
+      }
 
       const audioEl = getHtmlAudioTrack('chestOpened', false);
       audioEl.volume = 0.85;
@@ -5568,6 +5731,7 @@
     function initEventBindings() {
       const unlockAudioAndSyncBgm = () => {
         getAudioContext();
+        preloadGaplessTracks();
         syncBgmWithCurrentScreen();
       };
       document.addEventListener('pointerdown', unlockAudioAndSyncBgm, { once: true });
@@ -6114,6 +6278,7 @@
       initEventBindings();
       renderAll();
       initHostMqttServer();
+      preloadGaplessTracks();
       startLobbyBgm();
     }
   </script>
